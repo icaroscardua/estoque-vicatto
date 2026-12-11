@@ -1,0 +1,77 @@
+import sqlite3
+from werkzeug.security import generate_password_hash, check_password_hash
+
+def conectar_db():
+    conn = sqlite3.connect("estoque.db")
+    conn.row_factory = sqlite3.Row
+    return conn 
+
+def inicializar_db():
+    conn = conectar_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS usuarios(
+            id_usuario INTEGER PRIMARY KEY AUTOINCREMENT, 
+            username TEXT UNIQUE NOT NULL, 
+            senha_hash TEXT NOT NULL,
+            perfil TEXT NOT NULL
+            )
+    """)
+    
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS produtos(
+            id_produto INTEGER PRIMARY KEY AUTOINCREMENT,
+            nome TEXT NOT NULL,
+            quantidade_atual REAL NOT NULL DEFAULT 0,
+            unidade TEXT NOT NULL
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS movimentacoes(
+            id_movimentacao INTEGER PRIMARY KEY AUTOINCREMENT,
+            id_usuario INTEGER NOT NULL,
+            id_produto INTEGER NOT NULL,
+            tipo TEXT NOT NULL,
+            quantidade REAL NOT NULL,
+            data_hora TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    conn.commit()
+    conn.close()
+
+def criar_usuarios_iniciais():
+    conn = conectar_db()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT COUNT(*) AS total FROM usuarios")
+    resultado = cursor.fetchone()
+
+    if resultado["total"] == 0:
+        senha_gerente = generate_password_hash("gerente")
+        senha_equipe = generate_password_hash("equipe")
+        cursor.execute("INSERT INTO usuarios (username, senha_hash, perfil) VALUES(?, ?, ?)", ('gerente', senha_gerente, 'gerente'))
+        cursor.execute("INSERT INTO usuarios (username, senha_hash, perfil) VALUES(?, ?, ?)", ('equipe', senha_equipe, 'equipe'))
+
+    conn.commit()
+    conn.close()
+
+def verificar_login(username, senha):
+    conn = conectar_db()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM usuarios WHERE username = ?", (username,))
+    usuario = cursor.fetchone()
+    conn.close()
+
+    if usuario is not None and check_password_hash(usuario["senha_hash"], senha):
+        return {"id": usuario["id_usuario"], "username": usuario["username"], "perfil": usuario["perfil"]}
+    else:
+        return None 
+
+if __name__ == '__main__':
+    inicializar_db()
+    criar_usuarios_iniciais()
+    print("O banco de dados está sendo inicializado!")
