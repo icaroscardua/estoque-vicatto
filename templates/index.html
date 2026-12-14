@@ -15,6 +15,18 @@
     </div>
     <div id="painel-estoque" hidden>
         <h2>Controle de Estoque</h2>
+        <input type="text" id="nome-produto" placeholder="Nome (Ex.: Mussarela)">
+        <input type="number" step="any" id="qtd-inicial" placeholder="Qtd. Inicial">
+        <select id="unidade-produto">
+            <option value="kg">Kg</option>
+            <option value="und">Und</option>
+            <option value="pct">Pct</option>
+            <option value="l">L</option>
+        </select>
+        <button type="button" id="btn-cadastrar-produto">Adicionar Produto</button>
+        <ul id="lista-produtos">
+
+        </ul>
     </div>
     <script src="/static/script.js"></script>
 </body>
