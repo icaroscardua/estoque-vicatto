@@ -1,19 +1,29 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css')}}">
-    <title>Vicatto Pizzeria</title>
+    <title>Estoque • Vicatto Pizzeria</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
-    <div id="tela-login">
-        <h2>Entrar</h2>
-        <input type="text" id="usuario" placeholder="Usuário">
-        <input type="password" id="senha" placeholder="Senha">
-        <button type="button" id="btn-login">Entrar</button>
-        <p id="mensagem-erro"></p>
-    </div>
+<body class="tema-vicatto">
+    <main class="container">
+        <section id="tela-login" class="login-card">
+            <header class="marca-login">
+                <p class="marca-sub">CONTROLE DE ESTOQUE</p>
+                <h1 class="marca-titulo">VICATTO</h1>
+                <div class="marca-divisor"><span>PIZZERIA</span></div>
+            </header>
+
+            <label for="usuario">Usuário</label>
+            <input type="text" id="usuario" placeholder="Ex.: gerente ou equipe" autocomplete="username">
+
+            <label for="senha">Senha</label>
+            <input type="password" id="senha" placeholder="Digite sua senha" autocomplete="current-password">
+
+            <button type="button" id="btn-login">Entrar</button>
+            <p id="mensagem-erro" class="mensagem-erro" aria-live="polite"></p>
+        </section>
     <div id="painel-estoque" hidden>
         <h2>Controle de Estoque</h2>
         <input type="text" id="nome-produto" placeholder="Nome (Ex.: Mussarela)">
