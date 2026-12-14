@@ -71,6 +71,26 @@ def verificar_login(username, senha):
     else:
         return None 
 
+def listar_produtos():
+    conn = conectar_db()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT id_produto, nome, quantidade_atual, unidade FROM produtos ORDER BY nome ASC")
+    linhas = cursor.fetchall()
+    conn.close()
+
+    return [dict(linha) for linha in linhas]
+
+def cadastrar_produto(nome, quantidade_atual, unidade):
+    conn = conectar_db()
+    cursor = conn.cursor()
+
+    cursor.execute("INSERT INTO produtos (nome, quantidade_atual, unidade) VALUES (?, ?, ?)", (nome, quantidade_atual, unidade))
+    conn.commit()
+    conn.close()
+
+    return True
+
 if __name__ == '__main__':
     inicializar_db()
     criar_usuarios_iniciais()
