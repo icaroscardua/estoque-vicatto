@@ -15,7 +15,8 @@ def inicializar_db():
             id_usuario INTEGER PRIMARY KEY AUTOINCREMENT, 
             username TEXT UNIQUE NOT NULL, 
             senha_hash TEXT NOT NULL,
-            perfil TEXT NOT NULL
+            perfil TEXT NOT NULL,
+            setor TEXT NOT NULL DEFAULT "todos"
             )
     """)
     
@@ -47,6 +48,7 @@ def inicializar_db():
     conn.close()
 
 def criar_usuarios_iniciais():
+    def criar_usuarios_iniciais():
     conn = conectar_db()
     cursor = conn.cursor()
 
@@ -54,26 +56,45 @@ def criar_usuarios_iniciais():
     resultado = cursor.fetchone()
 
     if resultado["total"] == 0:
-        senha_gerente = generate_password_hash("gerente")
-        senha_equipe = generate_password_hash("equipe")
-        cursor.execute("INSERT INTO usuarios (username, senha_hash, perfil) VALUES(?, ?, ?)", ('gerente', senha_gerente, 'gerente'))
-        cursor.execute("INSERT INTO usuarios (username, senha_hash, perfil) VALUES(?, ?, ?)", ('equipe', senha_equipe, 'equipe'))
+        usuarios_vicatto = [
+            ("administrador", "1234", "gerente", "todos"),
+            ("kaio", "1234", "gerente", "todos"),
+            ("paula", "1234", "gerente", "todos"),
+            ("daniella", "1234", "equipe", "salao"),
+            ("pedro", "1234", "equipe", "cozinha"),
+            ("afranio", "1234", "equipe", "bar"),
+            ("luiz", "1234", "equipe", "bar"),
+        ]
+
+        for username, senha_plana, perfil, setor in usuarios_vicatto:
+            senha_hash = generate_password_hash(senha_plana)
+            cursor.execute(
+                "INSERT INTO usuarios (username, senha_hash, perfil, setor) VALUES (?, ?, ?, ?)",
+                (username, senha_hash, perfil, setor),
+            )
 
     conn.commit()
     conn.close()
 
 def verificar_login(username, senha):
+    login_limpo = (username or "").strip().lower()
+
     conn = conectar_db()
     cursor = conn.cursor()
 
-    cursor.execute("SELECT * FROM usuarios WHERE username = ?", (username,))
+    cursor.execute("SELECT * FROM usuarios WHERE LOWER(username) = ?", (login_limpo,))
     usuario = cursor.fetchone()
     conn.close()
 
     if usuario is not None and check_password_hash(usuario["senha_hash"], senha):
-        return {"id": usuario["id_usuario"], "username": usuario["username"], "perfil": usuario["perfil"]}
+        return {
+            "id": usuario["id_usuario"],
+            "username": usuario["username"],
+            "perfil": usuario["perfil"],
+            "setor": usuario["setor"],
+        }
     else:
-        return None 
+        return None
 
 def listar_produtos():
     conn = conectar_db()
