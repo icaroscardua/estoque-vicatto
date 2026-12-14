@@ -131,7 +131,8 @@ def registrar_movimentacao(produto_id, usuario_id, tipo, quantidade):
                 (quantidade, produto_id),
             )
         elif tipo == "saida":
-            if quantidade <= 0:
+            qtd = float(quantidade)
+            if qtd <= 0:
                 raise ValueError("Quantidade deve ser um valor positivo")
 
             cursor.execute(
@@ -142,14 +143,15 @@ def registrar_movimentacao(produto_id, usuario_id, tipo, quantidade):
             if linha is None:
                 raise ValueError("Produto não encontrado")
 
-            if quantidade > linha["quantidade_atual"]:
+            saldo = float(linha["quantidade_atual"])
+            if qtd > saldo:
                 raise ValueError(
                     f"Estoque insuficiente. Saldo atual: {linha['quantidade_atual']}"
                 )
 
             cursor.execute(
                 "UPDATE produtos SET quantidade_atual = quantidade_atual - ? WHERE id_produto = ?",
-                (quantidade, produto_id),
+                (qtd, produto_id),
             )
 
         if cursor.rowcount == 0:
