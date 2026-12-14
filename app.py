@@ -28,8 +28,8 @@ def login():
 @app.route("/api/produtos", methods=["GET", "POST"])
 def produtos():
     if request.method == "GET":
-        listar_produtos()
-        return jsonify(produtos), 200
+        lista = listar_produtos()
+        return jsonify(lista), 200
 
     if request.method == "POST":
         dados = request.get_json() or {}
