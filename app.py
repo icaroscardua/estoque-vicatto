@@ -1,5 +1,5 @@
 from flask import Flask, session, request, jsonify, render_template
-from database import inicializar_db, verificar_login, criar_usuarios_iniciais, listar_produtos, cadastrar_produto
+from database import inicializar_db, verificar_login, criar_usuarios_iniciais, listar_produtos, cadastrar_produto, registrar_movimentacao
 
 app = Flask(__name__)
 app.secret_key = "chave-temporaria-pizzaria"
@@ -38,6 +38,22 @@ def produtos():
         quantidade = float(dados.get("quantidade_atual", 0))
         cadastrar_produto(nome, quantidade, unidade)
         return jsonify({"ok": True}), 201
+
+@app.route("/api/movimentacoes", methods=["POST"])
+def movimentacoes():
+    usuario_id = session.get("id_usuario")
+    dados = request.get_json() or {}
+    
+    if not usuario_id:
+        return jsonify({"ok": False, "erro": "Não autenticado"}), 401
+
+    produto_id = dados.get("produto_id")
+    tipo = dados.get("tipo")
+    quantidade = float(dados.get("quantidade", 0))
+
+    registrar_movimentacao(produto_id, usuario_id, tipo, quantidade)
+    return jsonify({"ok": True}), 201
+
 
 if __name__ == "__main__":
     app.run(debug=True)
