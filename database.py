@@ -23,7 +23,9 @@ def inicializar_db():
         CREATE TABLE IF NOT EXISTS produtos(
             id_produto INTEGER PRIMARY KEY AUTOINCREMENT,
             nome TEXT NOT NULL,
+            categoria TEXT NOT NULL,
             quantidade_atual REAL NOT NULL DEFAULT 0,
+            estoque_minimo REAL NOT NULL DEFAULT 0,
             unidade TEXT NOT NULL
         )
     """)
@@ -78,7 +80,7 @@ def listar_produtos():
     cursor = conn.cursor()
 
     cursor.execute(
-        "SELECT id_produto, nome, quantidade_atual, unidade FROM produtos ORDER BY nome ASC"
+        "SELECT id_produto, nome, categoria, quantidade_atual, estoque_minimo, unidade FROM produtos ORDER BY nome ASC"
     )
     linhas = cursor.fetchall()
     conn.close()
@@ -86,27 +88,36 @@ def listar_produtos():
     return [dict(linha) for linha in linhas]
 
 
-def cadastrar_produto(nome, quantidade_atual, unidade):
+def cadastrar_produto(nome, categoria, quantidade_atual, unidade, estoque_minimo=0):
     nome_limpo = (nome or "").strip()
+    categoria_limpa= (categoria or "").strip().lower()
+
     if not nome_limpo:
         raise ValueError("Nome do produto é obrigatório")
+
+    if categoria_limpa not in ("salao", "bar", "cozinha"):
+        raise ValueError("Categoria inválida! Escolha entre salão, bar ou cozinha")
+
+    if float(estoque_minimo) < 0:
+        raise ValueError("O estoque mínimo não pode ser negativo")
 
     conn = conectar_db()
     cursor = conn.cursor()
 
-    cursor.execute(
-        "SELECT id_produto FROM produtos WHERE LOWER(TRIM(nome)) = LOWER(?)",
-        (nome_limpo,),
-    )
-    if cursor.fetchone():
+    try:
+        cursor.execute(
+            """
+            INSERT INTO produtos (nome, categoria, quantidade_atual, estoque_minimo, unidade)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (nome_limpo, categoria_limpa, float(quantidade_atual), float(estoque_minimo), unidade),
+        )
+        conn.commit()
+    except sqlite3.IntegrityError:
+        conn.rollback()
         conn.close()
         return False
 
-    cursor.execute(
-        "INSERT INTO produtos (nome, quantidade_atual, unidade) VALUES (?, ?, ?)",
-        (nome_limpo, float(quantidade_atual), unidade),
-    )
-    conn.commit()
     conn.close()
     return True
 
