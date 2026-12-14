@@ -28,6 +28,8 @@ def inicializar_db():
         )
     """)
 
+    cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_produtos_nome_unico ON produtos (LOWER(TRIM(nome)))")
+
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS movimentacoes(
             id_movimentacao INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -139,7 +141,7 @@ def registrar_movimentacao(produto_id, usuario_id, tipo, quantidade):
 
         cursor.execute(
             """
-            INSERT INTO movimentacoes (produto_id, usuario_id, tipo, quantidade, data_hora)
+            INSERT INTO movimentacoes (id_produto, id_usuario, tipo, quantidade, data_hora)
             VALUES (?, ?, ?, ?, datetime('now', 'localtime'))
             """,
             (produto_id, usuario_id, tipo, quantidade),
