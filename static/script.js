@@ -11,63 +11,123 @@ const selectUnidadeProduto = document.getElementById("unidade-produto");
 const btnCadastrarProduto = document.getElementById("btn-cadastrar-produto");
 const listaProdutos = document.getElementById("lista-produtos");
 
-async function carregarProdutos(){
+const selectProdutoMov = document.getElementById("produto-movimentacao");
+const selectTipoMov = document.getElementById("tipo-movimentacao");
+const inputQtdMov = document.getElementById("qtd-movimentacao");
+const btnRegistrarMov = document.getElementById("btn-registrar-mov");
+const mensagemMov = document.getElementById("mensagem-mov");
+
+async function carregarProdutos() {
     const resposta = await fetch("/api/produtos");
     const produtos = await resposta.json();
 
     listaProdutos.innerHTML = "";
+    selectProdutoMov.innerHTML = "";
 
-    for (const produto of produtos){
+    for (const produto of produtos) {
         const item = document.createElement("li");
-        item.textContent = `${produto.nome} - ${produto.quantidade_atual} ${produto.unidade}`;
+        item.textContent = `${produto.nome} — ${produto.quantidade_atual} ${produto.unidade}`;
         listaProdutos.appendChild(item);
+
+        const opcao = document.createElement("option");
+        opcao.value = produto.id_produto;
+        opcao.textContent = `${produto.nome} (${produto.unidade})`;
+        selectProdutoMov.appendChild(opcao);
     }
-};
+}
 
 btnLogin.addEventListener("click", async () => {
     const username = inputUsuario.value;
     const senha = inputSenha.value;
     mensagemErro.textContent = "";
 
-    const resposta = await fetch("/api/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, senha })
-    });
-    const data = await resposta.json();
+    try {
+        const resposta = await fetch("/api/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, senha })
+        });
 
-    if (data.ok){
-        telaLogin.hidden = true
-        painelEstoque.hidden = false
-    } else{
-        mensagemErro.textContent = data.erro
+        const data = await resposta.json();
+
+        if (resposta.ok && data.ok) {
+            telaLogin.hidden = true;
+            painelEstoque.hidden = false;
+            await carregarProdutos();
+        } else {
+            mensagemErro.textContent = data.erro || "Falha no login.";
+        }
+    } catch (err) {
+        mensagemErro.textContent = "Erro de conexão com o servidor.";
     }
 });
 
 btnCadastrarProduto.addEventListener("click", async () => {
     const nome = inputNomeProduto.value.trim();
-    const quantidade = inputQtdInicial.value == "" ? 0 : parseFloat(inputQtdInicial.value);
+    const quantidade = inputQtdInicial.value === "" ? 0 : parseFloat(inputQtdInicial.value);
     const unidade = selectUnidadeProduto.value;
 
-    if (!nome){
+    if (!nome) {
         return;
     }
 
-    const resposta = await fetch("/api/produtos", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            nome: nome,
-            quantidade_atual: quantidade,
-            unidade: unidade
-        })
-    });
+    try {
+        const resposta = await fetch("/api/produtos", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                nome: nome,
+                quantidade_atual: quantidade,
+                unidade: unidade
+            })
+        });
 
-    const data = await resposta.json();
+        const data = await resposta.json();
 
-    if (data.ok) {
-        inputNomeProduto.value = "";
-        inputQtdInicial.value = "";
-        await carregarProdutos();
+        if (resposta.ok && data.ok) {
+            inputNomeProduto.value = "";
+            inputQtdInicial.value = "";
+            await carregarProdutos();
+        } else {
+            alert(data.erro || "Não foi possível cadastrar o produto.");
+        }
+    } catch (err) {
+        alert("Erro de conexão ao cadastrar produto.");
+    }
+});
+
+btnRegistrarMov.addEventListener("click", async () => {
+    const produtoId = selectProdutoMov.value;
+    const tipo = selectTipoMov.value;
+    const quantidade = parseFloat(inputQtdMov.value);
+    mensagemMov.textContent = "";
+
+    if (!produtoId || isNaN(quantidade) || quantidade <= 0) {
+        mensagemMov.textContent = "Informe uma quantidade maior que zero.";
+        return;
+    }
+
+    try {
+        const resposta = await fetch("/api/movimentacoes", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                produto_id: produtoId,
+                tipo: tipo,
+                quantidade: quantidade
+            })
+        });
+
+        const data = await resposta.json();
+
+        if (resposta.ok && data.ok) {
+            inputQtdMov.value = "";
+            mensagemMov.textContent = "Movimentação registrada!";
+            await carregarProdutos();
+        } else {
+            mensagemMov.textContent = data.erro || "Erro ao registrar movimentação.";
+        }
+    } catch (err) {
+        mensagemMov.textContent = "Erro de conexão ao registrar movimentação.";
     }
 });

@@ -1,14 +1,23 @@
 from flask import Flask, session, request, jsonify, render_template
-from database import inicializar_db, verificar_login, criar_usuarios_iniciais, listar_produtos, cadastrar_produto, registrar_movimentacao
+from database import (
+    inicializar_db,
+    criar_usuarios_iniciais,
+    verificar_login,
+    listar_produtos,
+    cadastrar_produto,
+    registrar_movimentacao,
+)
 
 app = Flask(__name__)
 app.secret_key = "chave-temporaria-pizzaria"
 inicializar_db()
 criar_usuarios_iniciais()
 
+
 @app.route("/")
 def mensagem():
     return render_template("index.html")
+
 
 @app.route("/api/login", methods=["POST"])
 def login():
@@ -25,33 +34,45 @@ def login():
     else:
         return jsonify({"ok": False, "erro": "Usuário ou senha inválidos"}), 401
 
+
 @app.route("/api/produtos", methods=["GET", "POST"])
 def produtos():
     if request.method == "GET":
         lista = listar_produtos()
         return jsonify(lista), 200
 
-    if request.method == "POST":
-        dados = request.get_json() or {}
-        nome = dados.get("nome")
-        unidade = dados.get("unidade")
-        quantidade = float(dados.get("quantidade_atual", 0))
-        cadastrar_produto(nome, quantidade, unidade)
-        return jsonify({"ok": True}), 201
+    dados = request.get_json() or {}
+    nome = dados.get("nome")
+    unidade = dados.get("unidade")
+    quantidade = float(dados.get("quantidade_atual", 0))
+
+    try:
+        criado = cadastrar_produto(nome, quantidade, unidade)
+    except ValueError as e:
+        return jsonify({"ok": False, "erro": str(e)}), 400
+
+    if not criado:
+        return jsonify({"ok": False, "erro": "Produto já cadastrado"}), 400
+
+    return jsonify({"ok": True}), 201
+
 
 @app.route("/api/movimentacoes", methods=["POST"])
 def movimentacoes():
     usuario_id = session.get("id_usuario")
-    dados = request.get_json() or {}
-    
     if not usuario_id:
         return jsonify({"ok": False, "erro": "Não autenticado"}), 401
 
+    dados = request.get_json() or {}
     produto_id = dados.get("produto_id")
     tipo = dados.get("tipo")
     quantidade = float(dados.get("quantidade", 0))
 
-    registrar_movimentacao(produto_id, usuario_id, tipo, quantidade)
+    try:
+        registrar_movimentacao(produto_id, usuario_id, tipo, quantidade)
+    except ValueError as e:
+        return jsonify({"ok": False, "erro": str(e)}), 400
+
     return jsonify({"ok": True}), 201
 
 

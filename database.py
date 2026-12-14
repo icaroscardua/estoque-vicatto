@@ -75,48 +75,83 @@ def listar_produtos():
     conn = conectar_db()
     cursor = conn.cursor()
 
-    cursor.execute("SELECT id_produto, nome, quantidade_atual, unidade FROM produtos ORDER BY nome ASC")
+    cursor.execute(
+        "SELECT id_produto, nome, quantidade_atual, unidade FROM produtos ORDER BY nome ASC"
+    )
     linhas = cursor.fetchall()
     conn.close()
 
     return [dict(linha) for linha in linhas]
 
+
 def cadastrar_produto(nome, quantidade_atual, unidade):
+    nome_limpo = (nome or "").strip()
+    if not nome_limpo:
+        raise ValueError("Nome do produto é obrigatório")
+
     conn = conectar_db()
     cursor = conn.cursor()
 
-    cursor.execute("INSERT INTO produtos (nome, quantidade_atual, unidade) VALUES (?, ?, ?)", (nome, quantidade_atual, unidade))
+    cursor.execute(
+        "SELECT id_produto FROM produtos WHERE LOWER(TRIM(nome)) = LOWER(?)",
+        (nome_limpo,),
+    )
+    if cursor.fetchone():
+        conn.close()
+        return False
+
+    cursor.execute(
+        "INSERT INTO produtos (nome, quantidade_atual, unidade) VALUES (?, ?, ?)",
+        (nome_limpo, float(quantidade_atual), unidade),
+    )
     conn.commit()
     conn.close()
-
     return True
 
+
 def registrar_movimentacao(produto_id, usuario_id, tipo, quantidade):
+    if tipo not in ("entrada", "saida"):
+        raise ValueError("Operação inválida")
+
+    if quantidade <= 0:
+        raise ValueError("Quantidade deve ser um valor positivo")
+
+    if not produto_id:
+        raise ValueError("Produto inválido")
+
     conn = conectar_db()
     cursor = conn.cursor()
 
     try:
         if tipo == "entrada":
-            if quantidade <= 0:
-                raise ValueError('Quantidade deve ser um valor positivo')
-            else:
-                cursor.execute("UPDATE produtos SET quantidade_atual = quantidade_atual + ? WHERE id_produto = ?", (quantidade, produto_id))
-
-        elif tipo == "saida":
-            if quantidade <= 0:
-                raise ValueError('Quantidade deve ser um valor positivo')
-            else:
-                cursor.execute("UPDATE produtos SET quantidade_atual = quantidade_atual - ? WHERE id_produto = ?", (quantidade, produto_id))
-    
+            cursor.execute(
+                "UPDATE produtos SET quantidade_atual = quantidade_atual + ? WHERE id_produto = ?",
+                (quantidade, produto_id),
+            )
         else:
-            raise ValueError('Operação Inválida')
+            cursor.execute(
+                "UPDATE produtos SET quantidade_atual = quantidade_atual - ? WHERE id_produto = ?",
+                (quantidade, produto_id),
+            )
 
-        cursor.execute("INSERT INTO movimentacoes (produto_id, usuario_id, tipo, quantidade, data_hora) VALUES (?, ?, ?, ?, datetime('now', 'localtime'))", (produto_id, usuario_id, tipo, quantidade))
-    finally:
+        if cursor.rowcount == 0:
+            raise ValueError("Produto não encontrado")
+
+        cursor.execute(
+            """
+            INSERT INTO movimentacoes (produto_id, usuario_id, tipo, quantidade, data_hora)
+            VALUES (?, ?, ?, ?, datetime('now', 'localtime'))
+            """,
+            (produto_id, usuario_id, tipo, quantidade),
+        )
         conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
         conn.close()
 
-        return True
+    return True
 
 if __name__ == '__main__':
     inicializar_db()
