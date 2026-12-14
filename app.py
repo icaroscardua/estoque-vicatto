@@ -1,5 +1,5 @@
 from flask import Flask, session, request, jsonify, render_template
-from database import inicializar_db, verificar_login, criar_usuarios_iniciais
+from database import inicializar_db, verificar_login, criar_usuarios_iniciais, listar_produtos, cadastrar_produto
 
 app = Flask(__name__)
 app.secret_key = "chave-temporaria-pizzaria"
@@ -21,9 +21,23 @@ def login():
     if usuario:
         session["id_usuario"] = usuario["id"]
         session["perfil"] = usuario["perfil"]
-        return jsonify({"ok": True, "usuario": usuario}),200
+        return jsonify({"ok": True, "usuario": usuario}), 200
     else:
-        return jsonify({"ok": False, "erro": "Usuário ou senha inválidos"}),401
+        return jsonify({"ok": False, "erro": "Usuário ou senha inválidos"}), 401
+
+@app.route("/api/produtos", methods=["GET", "POST"])
+def produtos():
+    if request.method == "GET":
+        listar_produtos()
+        return jsonify(produtos), 200
+
+    if request.method == "POST":
+        dados = request.get_json() or {}
+        nome = dados.get("nome")
+        unidade = dados.get("unidade")
+        quantidade = float(dados.get("quantidade_atual", 0))
+        cadastrar_produto(nome, quantidade, unidade)
+        return jsonify({"ok": True}), 201
 
 if __name__ == "__main__":
     app.run(debug=True)
