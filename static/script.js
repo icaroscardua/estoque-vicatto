@@ -18,6 +18,26 @@ const btnRegistrarMov = document.getElementById("btn-registrar-mov");
 const mensagemMov = document.getElementById("mensagem-mov");
 const listaMovimentacoes = document.getElementById("lista-movimentacoes");
 
+let perfilAtual = null;
+
+function aplicarPermissoesPorPerfil() {
+    if (!selectTipoMov) {
+        return;
+    }
+
+    const opcaoEntrada = selectTipoMov.querySelector('option[value="entrada"]');
+    const ehGerente = perfilAtual === "gerente";
+
+    if (opcaoEntrada) {
+        opcaoEntrada.disabled = !ehGerente;
+        opcaoEntrada.hidden = !ehGerente;
+    }
+
+    if (!ehGerente) {
+        selectTipoMov.value = "saida";
+    }
+}
+
 async function carregarProdutos() {
     const resposta = await fetch("/api/produtos");
     const produtos = await resposta.json();
@@ -76,6 +96,8 @@ btnLogin.addEventListener("click", async () => {
         if (resposta.ok && data.ok) {
             telaLogin.hidden = true;
             painelEstoque.hidden = false;
+            perfilAtual = data.usuario ? data.usuario.perfil : null;
+            aplicarPermissoesPorPerfil();
             await carregarProdutos();
             await carregarMovimentacoes();
         } else {
