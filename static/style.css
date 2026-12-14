@@ -128,3 +128,154 @@ body.tema-vicatto button {
     text-align: center;
     color: #ff8a80;
 }
+
+.painel-wrap {
+    width: 100%;
+    padding-bottom: 24px;
+}
+
+.topo-painel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: linear-gradient(135deg, #4b0b16 0%, #1c1215 100%);
+    border-color: rgba(214, 185, 140, 0.28);
+}
+
+.topo-sub {
+    margin: 0 0 2px;
+    font-family: Arial, sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #d6b98c;
+}
+
+.topo-titulo {
+    margin: 0;
+    font-size: 22px;
+    font-weight: normal;
+    color: #f5ebd6;
+}
+
+.badge-perfil {
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background-color: rgba(245, 235, 214, 0.12);
+    color: #f5ebd6;
+    border: 1px solid rgba(245, 235, 214, 0.25);
+    white-space: nowrap;
+}
+
+.card-vicatto {
+    background-color: #161113;
+    border: 1px solid rgba(245, 235, 214, 0.14);
+    border-radius: 14px;
+    padding: 18px 16px;
+    margin-top: 14px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+
+.card-vicatto h3 {
+    margin: 0 0 12px;
+    font-size: 18px;
+    font-weight: normal;
+    color: #f5ebd6;
+    border-bottom: 1px solid rgba(245, 235, 214, 0.12);
+    padding-bottom: 8px;
+}
+
+.card-vicatto label {
+    display: block;
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+    color: #e6d7be;
+    margin-top: 10px;
+}
+
+.card-vicatto input,
+.card-vicatto select {
+    width: 100%;
+    padding: 12px 14px;
+    margin-top: 6px;
+    border-radius: 8px;
+    border: 1px solid #3a2b2f;
+    background-color: #0f0b0c;
+    color: #f5ebd6;
+    font-size: 16px;
+}
+
+.card-vicatto input:focus,
+.card-vicatto select:focus {
+    outline: none;
+    border-color: #c88a4b;
+}
+
+.linha-dupla {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.btn-primario,
+.btn-secundario {
+    width: 100%;
+    padding: 13px 16px;
+    margin-top: 16px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.btn-primario {
+    background-color: #6b1020;
+    color: #f5ebd6;
+}
+
+.btn-primario:hover {
+    background-color: #841528;
+}
+
+.btn-secundario {
+    background-color: #261b1e;
+    color: #f5ebd6;
+    border: 1px solid rgba(245, 235, 214, 0.22);
+}
+
+.btn-secundario:hover {
+    background-color: #342429;
+}
+
+.lista-vicatto {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+}
+
+.lista-vicatto li {
+    padding: 10px 4px;
+    border-bottom: 1px solid rgba(245, 235, 214, 0.08);
+    color: #f5ebd6;
+    line-height: 1.4;
+}
+
+.lista-vicatto li:last-child {
+    border-bottom: none;
+}
+
+.mensagem-feedback {
+    min-height: 20px;
+    margin: 10px 0 0;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    color: #e6c280;
+}

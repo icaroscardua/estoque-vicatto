@@ -24,31 +24,71 @@
             <button type="button" id="btn-login">Entrar</button>
             <p id="mensagem-erro" class="mensagem-erro" aria-live="polite"></p>
         </section>
-    <div id="painel-estoque" hidden>
-        <h2>Controle de Estoque</h2>
-        <input type="text" id="nome-produto" placeholder="Nome (Ex.: Mussarela)">
-        <input type="number" step="any" id="qtd-inicial" placeholder="Qtd. Inicial">
-        <select id="unidade-produto">
-            <option value="kg">Kg</option>
-            <option value="und">Und</option>
-            <option value="pct">Pct</option>
-            <option value="l">L</option>
-        </select>
-        <select id="produto-movimentacao"></select>
-        <select id="tipo-movimentacao">
-            <option value="entrada">Entrada</option>
-            <option value="saida">Retirada</option>
-        </select>
-        <input type="number" step="any" id="qtd-movimentacao" placeholder="Quantidade">
-        <button type="button" id="btn-registrar-mov">Registrar</button>
-        <p id="mensagem-mov"></p>
-        <button type="button" id="btn-cadastrar-produto">Adicionar Produto</button>
-        <ul id="lista-produtos">
+    <section id="painel-estoque" class="painel-wrap" hidden>
+            <header class="topo-painel card-vicatto">
+                <div>
+                    <p class="topo-sub">VICATTO PIZZARIA</p>
+                    <h2 class="topo-titulo">Controle de Estoque</h2>
+                </div>
+                <span id="badge-perfil" class="badge-perfil"></span>
+            </header>
 
-        </ul>
-    <h3>Últimas movimentações</h3>
-    <ul id="lista-movimentacoes"></ul>
-    </div>
-    <script src="/static/script.js"></script>
-</body>
-</html>
+            <section class="card-vicatto">
+                <h3>Movimentar Estoque</h3>
+                <label for="produto-movimentacao">Produto</label>
+                <select id="produto-movimentacao"></select>
+
+                <div class="linha-dupla">
+                    <div>
+                        <label for="tipo-movimentacao">Operação</label>
+                        <select id="tipo-movimentacao">
+                            <option value="entrada">Entrada</option>
+                            <option value="saida">Retirada</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="qtd-movimentacao">Quantidade</label>
+                        <input type="number" id="qtd-movimentacao" step="any" min="0.01" placeholder="Ex.: 2.5">
+                    </div>
+                </div>
+
+                <button type="button" id="btn-registrar-mov" class="btn-primario">Registrar Movimentação</button>
+                <p id="mensagem-mov" class="mensagem-feedback" aria-live="polite"></p>
+            </section>
+
+            <section id="bloco-cadastro-produto" class="card-vicatto">
+                <h3>Novo Produto</h3>
+                <label for="nome-produto">Nome do produto</label>
+                <input type="text" id="nome-produto" placeholder="Ex.: Mussarela, Calabresa...">
+
+                <div class="linha-dupla">
+                    <div>
+                        <label for="qtd-inicial">Qtd. Inicial</label>
+                        <input type="number" id="qtd-inicial" step="any" min="0" placeholder="0">
+                    </div>
+
+                    <div>
+                        <label for="unidade-produto">Unidade</label>
+                        <select id="unidade-produto">
+                            <option value="kg">kg</option>
+                            <option value="un">un</option>
+                            <option value="pct">pct</option>
+                            <option value="L">L</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="button" id="btn-cadastrar-produto" class="btn-secundario">Adicionar Produto</button>
+            </section>
+
+            <section class="card-vicatto">
+                <h3>Estoque Atual</h3>
+                <ul id="lista-produtos" class="lista-vicatto"></ul>
+            </section>
+
+            <section class="card-vicatto">
+                <h3>Últimas Movimentações</h3>
+                <ul id="lista-movimentacoes" class="lista-vicatto"></ul>
+            </section>
+        </section>
