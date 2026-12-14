@@ -91,6 +91,33 @@ def cadastrar_produto(nome, quantidade_atual, unidade):
 
     return True
 
+def registrar_movimentacao(produto_id, usuario_id, tipo, quantidade):
+    conn = conectar_db()
+    cursor = conn.cursor()
+
+    try:
+        if tipo == "entrada":
+            if quantidade <= 0:
+                raise ValueError('Quantidade deve ser um valor positivo')
+            else:
+                cursor.execute("UPDATE produtos SET quantidade_atual = quantidade_atual + ? WHERE id_produto = ?", (quantidade, produto_id))
+
+        elif tipo == "saida":
+            if quantidade <= 0:
+                raise ValueError('Quantidade deve ser um valor positivo')
+            else:
+                cursor.execute("UPDATE produtos SET quantidade_atual = quantidade_atual - ? WHERE id_produto = ?", (quantidade, produto_id))
+    
+        else:
+            raise ValueError('Operação Inválida')
+
+        cursor.execute("INSERT INTO movimentacoes (produto_id, usuario_id, tipo, quantidade, data_hora) VALUES (?, ?, ?, ?, datetime('now', 'localtime'))", (produto_id, usuario_id, tipo, quantidade))
+    finally:
+        conn.commit()
+        conn.close()
+
+        return True
+
 if __name__ == '__main__':
     inicializar_db()
     criar_usuarios_iniciais()
