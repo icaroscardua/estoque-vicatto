@@ -4,10 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Estoque • Vicatto Pizzeria</title>
+    <link rel="icon" href="data:,">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body class="tema-vicatto">
     <main class="container">
+        <!-- TELA DE LOGIN -->
         <section id="tela-login" class="login-card">
             <header class="marca-login">
                 <p class="marca-sub">CONTROLE DE ESTOQUE</p>
@@ -24,13 +26,18 @@
             <button type="button" id="btn-login">Entrar</button>
             <p id="mensagem-erro" class="mensagem-erro" aria-live="polite"></p>
         </section>
-    <section id="painel-estoque" class="painel-wrap" hidden>
+
+        <!-- PAINEL DE ESTOQUE -->
+        <section id="painel-estoque" class="painel-wrap" hidden>
             <header class="topo-painel card-vicatto">
                 <div>
-                    <p class="topo-sub">VICATTO PIZZARIA</p>
+                    <p class="topo-sub">VICATTO PIZZERIA</p>
                     <h2 class="topo-titulo">Controle de Estoque</h2>
                 </div>
-                <span id="badge-perfil" class="badge-perfil"></span>
+                <div class="topo-acoes">
+                    <span id="badge-perfil" class="badge-perfil"></span>
+                    <button type="button" id="btn-sair" class="btn-sair">Sair</button>
+                </div>
             </header>
 
             <section class="card-vicatto">
@@ -80,6 +87,7 @@
                 </div>
 
                 <button type="button" id="btn-cadastrar-produto" class="btn-secundario">Adicionar Produto</button>
+                <p id="mensagem-cadastro" class="mensagem-feedback" aria-live="polite"></p>
             </section>
 
             <section class="card-vicatto">
@@ -92,3 +100,8 @@
                 <ul id="lista-movimentacoes" class="lista-vicatto"></ul>
             </section>
         </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

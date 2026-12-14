@@ -2,6 +2,10 @@
     box-sizing: border-box;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 body.tema-vicatto {
     margin: 0;
     min-height: 100vh;
@@ -10,8 +14,8 @@ body.tema-vicatto {
     background: radial-gradient(circle at top, #24090e 0%, #0d0b0c 65%);
     color: #f5ebd6;
     display: flex;
-    align-items: center;
     justify-content: center;
+    align-items: flex-start;
 }
 
 body.tema-vicatto input,
@@ -22,10 +26,12 @@ body.tema-vicatto button {
 
 .container {
     width: 100%;
-    max-width: 420px;
+    max-width: 440px;
 }
 
+/* TELA DE LOGIN */
 .login-card {
+    margin-top: 8vh;
     background-color: #161113;
     border: 1px solid rgba(245, 235, 214, 0.16);
     border-radius: 14px;
@@ -74,7 +80,8 @@ body.tema-vicatto button {
     margin: 0 10px;
 }
 
-.login-card label {
+.login-card label,
+.card-vicatto label {
     display: block;
     font-family: Arial, sans-serif;
     font-size: 13px;
@@ -82,7 +89,9 @@ body.tema-vicatto button {
     margin-top: 12px;
 }
 
-.login-card input {
+.login-card input,
+.card-vicatto input,
+.card-vicatto select {
     width: 100%;
     padding: 12px 14px;
     margin-top: 6px;
@@ -93,11 +102,14 @@ body.tema-vicatto button {
     font-size: 16px;
 }
 
-.login-card input::placeholder {
+.login-card input::placeholder,
+.card-vicatto input::placeholder {
     color: #8c7b7e;
 }
 
-.login-card input:focus {
+.login-card input:focus,
+.card-vicatto input:focus,
+.card-vicatto select:focus {
     outline: none;
     border-color: #c88a4b;
 }
@@ -129,16 +141,26 @@ body.tema-vicatto button {
     color: #ff8a80;
 }
 
+/* PAINEL DE ESTOQUE */
 .painel-wrap {
     width: 100%;
-    padding-bottom: 24px;
+    padding-bottom: 28px;
+}
+
+.card-vicatto {
+    background-color: #161113;
+    border: 1px solid rgba(245, 235, 214, 0.14);
+    border-radius: 14px;
+    padding: 18px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
 }
 
 .topo-painel {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
     background: linear-gradient(135deg, #4b0b16 0%, #1c1215 100%);
     border-color: rgba(214, 185, 140, 0.28);
 }
@@ -153,67 +175,51 @@ body.tema-vicatto button {
 
 .topo-titulo {
     margin: 0;
-    font-size: 22px;
+    font-size: 20px;
     font-weight: normal;
     color: #f5ebd6;
 }
 
+.topo-acoes {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 .badge-perfil {
     font-family: Arial, sans-serif;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: bold;
     text-transform: uppercase;
     letter-spacing: 0.8px;
-    padding: 6px 10px;
+    padding: 5px 10px;
     border-radius: 999px;
     background-color: rgba(245, 235, 214, 0.12);
     color: #f5ebd6;
     border: 1px solid rgba(245, 235, 214, 0.25);
-    white-space: nowrap;
 }
 
-.card-vicatto {
-    background-color: #161113;
-    border: 1px solid rgba(245, 235, 214, 0.14);
-    border-radius: 14px;
-    padding: 18px 16px;
-    margin-top: 14px;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+.btn-sair {
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(245, 235, 214, 0.3);
+    background: transparent;
+    color: #f5ebd6;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.btn-sair:hover {
+    background-color: rgba(245, 235, 214, 0.1);
 }
 
 .card-vicatto h3 {
-    margin: 0 0 12px;
+    margin: 0 0 10px;
     font-size: 18px;
     font-weight: normal;
     color: #f5ebd6;
     border-bottom: 1px solid rgba(245, 235, 214, 0.12);
     padding-bottom: 8px;
-}
-
-.card-vicatto label {
-    display: block;
-    font-family: Arial, sans-serif;
-    font-size: 13px;
-    color: #e6d7be;
-    margin-top: 10px;
-}
-
-.card-vicatto input,
-.card-vicatto select {
-    width: 100%;
-    padding: 12px 14px;
-    margin-top: 6px;
-    border-radius: 8px;
-    border: 1px solid #3a2b2f;
-    background-color: #0f0b0c;
-    color: #f5ebd6;
-    font-size: 16px;
-}
-
-.card-vicatto input:focus,
-.card-vicatto select:focus {
-    outline: none;
-    border-color: #c88a4b;
 }
 
 .linha-dupla {
@@ -265,15 +271,52 @@ body.tema-vicatto button {
     padding: 10px 4px;
     border-bottom: 1px solid rgba(245, 235, 214, 0.08);
     color: #f5ebd6;
-    line-height: 1.4;
+    line-height: 1.45;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
 }
 
 .lista-vicatto li:last-child {
     border-bottom: none;
 }
 
+.item-vazio {
+    color: #8c7b7e !important;
+    font-style: italic;
+}
+
+.tag-mov {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 2px 7px;
+    border-radius: 4px;
+    margin-right: 6px;
+}
+
+.tag-entrada {
+    background-color: rgba(46, 125, 50, 0.28);
+    color: #a5d6a7;
+    border: 1px solid rgba(165, 214, 167, 0.35);
+}
+
+.tag-saida {
+    background-color: rgba(198, 40, 40, 0.28);
+    color: #ef9a9a;
+    border: 1px solid rgba(239, 154, 154, 0.35);
+}
+
+.detalhe-mov {
+    display: block;
+    font-size: 12px;
+    color: #b0a093;
+    margin-top: 2px;
+}
+
 .mensagem-feedback {
-    min-height: 20px;
+    min-height: 18px;
     margin: 10px 0 0;
     font-family: Arial, sans-serif;
     font-size: 14px;
