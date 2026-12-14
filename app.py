@@ -69,6 +69,12 @@ def movimentacoes():
         dados = request.get_json() or {}
         produto_id = dados.get("produto_id")
         tipo = dados.get("tipo")
+        perfil = session.get("perfil")
+        if tipo == "entrada" and perfil != "gerente":
+            return jsonify({
+                "ok": False,
+                "erro": "Apenas o perfil gerente pode registrar entradas."
+            }), 403
         quantidade = float(dados.get("quantidade", 0))
 
         try:
