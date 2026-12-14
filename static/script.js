@@ -21,12 +21,23 @@ const listaMovimentacoes = document.getElementById("lista-movimentacoes");
 let perfilAtual = null;
 
 function aplicarPermissoesPorPerfil() {
+    const badgePerfil = document.getElementById("badge-perfil");
+    const blocoCadastroProduto = document.getElementById("bloco-cadastro-produto");
+
     if (!selectTipoMov) {
         return;
     }
 
     const opcaoEntrada = selectTipoMov.querySelector('option[value="entrada"]');
     const ehGerente = perfilAtual === "gerente";
+
+    if (badgePerfil && perfilAtual) {
+        badgePerfil.textContent = perfilAtual;
+    }
+
+    if (blocoCadastroProduto) {
+        blocoCadastroProduto.hidden = !ehGerente;
+    }
 
     if (opcaoEntrada) {
         opcaoEntrada.disabled = !ehGerente;
