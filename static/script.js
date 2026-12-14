@@ -16,6 +16,7 @@ const selectTipoMov = document.getElementById("tipo-movimentacao");
 const inputQtdMov = document.getElementById("qtd-movimentacao");
 const btnRegistrarMov = document.getElementById("btn-registrar-mov");
 const mensagemMov = document.getElementById("mensagem-mov");
+const listaMovimentacoes = document.getElementById("lista-movimentacoes");
 
 async function carregarProdutos() {
     const resposta = await fetch("/api/produtos");
@@ -33,6 +34,28 @@ async function carregarProdutos() {
         opcao.value = produto.id_produto;
         opcao.textContent = `${produto.nome} (${produto.unidade})`;
         selectProdutoMov.appendChild(opcao);
+    }
+}
+
+async function carregarMovimentacoes() {
+    if (!listaMovimentacoes) {
+        return;
+    }
+
+    const resposta = await fetch("/api/movimentacoes");
+    const dados = await resposta.json();
+
+    if (!resposta.ok || !Array.isArray(dados)) {
+        return;
+    }
+
+    listaMovimentacoes.innerHTML = "";
+
+    for (const mov of dados) {
+        const item = document.createElement("li");
+        const etiquetaTipo = mov.tipo === "entrada" ? "ENTRADA" : "SAÍDA";
+        item.textContent = `[${etiquetaTipo}] ${mov.produto_nome} — ${mov.quantidade} ${mov.unidade} (${mov.username} • ${mov.data_hora})`;
+        listaMovimentacoes.appendChild(item);
     }
 }
 
@@ -54,6 +77,7 @@ btnLogin.addEventListener("click", async () => {
             telaLogin.hidden = true;
             painelEstoque.hidden = false;
             await carregarProdutos();
+            await carregarMovimentacoes();
         } else {
             mensagemErro.textContent = data.erro || "Falha no login.";
         }
@@ -124,6 +148,7 @@ btnRegistrarMov.addEventListener("click", async () => {
             inputQtdMov.value = "";
             mensagemMov.textContent = "Movimentação registrada!";
             await carregarProdutos();
+            await carregarMovimentacoes();
         } else {
             mensagemMov.textContent = data.erro || "Erro ao registrar movimentação.";
         }

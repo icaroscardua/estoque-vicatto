@@ -6,6 +6,7 @@ from database import (
     listar_produtos,
     cadastrar_produto,
     registrar_movimentacao,
+    listar_movimentacoes
 )
 
 app = Flask(__name__)
@@ -57,24 +58,32 @@ def produtos():
     return jsonify({"ok": True}), 201
 
 
-@app.route("/api/movimentacoes", methods=["POST"])
+@app.route("/api/movimentacoes", methods=["GET", "POST"])
 def movimentacoes():
     usuario_id = session.get("id_usuario")
-    if not usuario_id:
-        return jsonify({"ok": False, "erro": "Não autenticado"}), 401
 
-    dados = request.get_json() or {}
-    produto_id = dados.get("produto_id")
-    tipo = dados.get("tipo")
-    quantidade = float(dados.get("quantidade", 0))
+    if request.method == "POST":
+        if not usuario_id:
+            return jsonify({"ok": False, "erro": "Não autenticado"}), 401
 
-    try:
-        registrar_movimentacao(produto_id, usuario_id, tipo, quantidade)
-    except ValueError as e:
-        return jsonify({"ok": False, "erro": str(e)}), 400
+        dados = request.get_json() or {}
+        produto_id = dados.get("produto_id")
+        tipo = dados.get("tipo")
+        quantidade = float(dados.get("quantidade", 0))
 
-    return jsonify({"ok": True}), 201
+        try:
+            registrar_movimentacao(produto_id, usuario_id, tipo, quantidade)
+        except ValueError as e:
+            return jsonify({"ok": False, "erro": str(e)}), 400
 
+        return jsonify({"ok": True}), 201
+
+    if request.method == "GET":
+        if not usuario_id:
+            return jsonify({"ok": False, "erro": "Não autenticado"}), 401
+
+        historico = listar_movimentacoes()
+        return jsonify(historico), 200
 
 if __name__ == "__main__":
     app.run(debug=True)

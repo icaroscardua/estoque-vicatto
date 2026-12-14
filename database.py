@@ -173,6 +173,33 @@ def registrar_movimentacao(produto_id, usuario_id, tipo, quantidade):
 
     return True
 
+def listar_movimentacoes(limite=30):
+    conn = conectar_db()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        """
+        SELECT
+            m.id_movimentacao,
+            p.nome AS produto_nome,
+            p.unidade,
+            u.username,
+            m.tipo,
+            m.quantidade,
+            m.data_hora
+        FROM movimentacoes m
+        JOIN produtos p ON m.id_produto = p.id_produto
+        JOIN usuarios u ON m.id_usuario = u.id_usuario
+        ORDER BY m.id_movimentacao DESC
+        LIMIT ?
+        """,
+        (limite,),
+    )
+    linhas = cursor.fetchall()
+    conn.close()
+
+    return [dict(linha) for linha in linhas]
+
 if __name__ == '__main__':
     inicializar_db()
     criar_usuarios_iniciais()
