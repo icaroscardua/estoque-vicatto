@@ -455,3 +455,43 @@ def corrigir_movimentacao(movimentacao_id, nova_quantidade, gerente_username, se
         conn.close()
 
     return True
+
+def alterar_senha_usuario(usuario_id, senha_atual, nova_senha):
+    if not senha_atual:
+        raise ValueError("Informe a senha atual")
+
+    if not nova_senha or len(nova_senha) < 4:
+        raise ValueError("A nova senha deve ter pelo menos 4 caracteres")
+
+    if nova_senha == senha_atual:
+        raise ValueError("A nova senha deve ser diferente da senha atual")
+
+    conn = conectar_db()
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute(
+            "SELECT senha_hash FROM usuarios WHERE id_usuario = ?",
+            (usuario_id,),
+        )
+        usuario = cursor.fetchone()
+
+        if usuario is None:
+            raise ValueError("Usuário não encontrado")
+
+        if not check_password_hash(usuario["senha_hash"], senha_atual):
+            raise ValueError("Senha atual incorreta")
+
+        novo_hash = generate_password_hash(nova_senha)
+        cursor.execute(
+            "UPDATE usuarios SET senha_hash = ? WHERE id_usuario = ?",
+            (novo_hash, usuario_id),
+        )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+    return True

@@ -58,6 +58,15 @@ const mensagemCorrecao = document.getElementById("mensagem-correcao");
 const btnCancelarCorrecao = document.getElementById("btn-cancelar-correcao");
 const btnSalvarCorrecao = document.getElementById("btn-salvar-correcao");
 
+const btnAbrirSenha = document.getElementById("btn-abrir-senha");
+const modalSenha = document.getElementById("modal-senha");
+const inputSenhaAtual = document.getElementById("senha-atual");
+const inputNovaSenha = document.getElementById("nova-senha");
+const inputConfirmarNovaSenha = document.getElementById("confirmar-nova-senha");
+const mensagemSenha = document.getElementById("mensagem-senha");
+const btnCancelarSenha = document.getElementById("btn-cancelar-senha");
+const btnSalvarSenha = document.getElementById("btn-salvar-senha");
+
 let usuarioAtual = null;
 let todosProdutos = [];
 
@@ -647,6 +656,77 @@ if (btnSalvarCorrecao) {
             }
         } catch (err) {
             mensagemCorrecao.textContent = "Erro de conexão ao corrigir movimentação.";
+        }
+    });
+}
+
+function abrirModalSenha() {
+    if (!modalSenha) return;
+
+    inputSenhaAtual.value = "";
+    inputNovaSenha.value = "";
+    inputConfirmarNovaSenha.value = "";
+    mensagemSenha.textContent = "";
+    modalSenha.hidden = false;
+}
+
+function fecharModalSenha() {
+    if (modalSenha) {
+        modalSenha.hidden = true;
+    }
+}
+
+if (btnAbrirSenha) {
+    btnAbrirSenha.addEventListener("click", abrirModalSenha);
+}
+
+if (btnCancelarSenha) {
+    btnCancelarSenha.addEventListener("click", fecharModalSenha);
+}
+
+if (btnSalvarSenha) {
+    btnSalvarSenha.addEventListener("click", async () => {
+        const senhaAtual = inputSenhaAtual.value;
+        const novaSenha = inputNovaSenha.value;
+        const confirmar = inputConfirmarNovaSenha.value;
+
+        mensagemSenha.textContent = "";
+
+        if (!senhaAtual || !novaSenha || !confirmar) {
+            mensagemSenha.textContent = "Preencha todos os campos.";
+            return;
+        }
+
+        if (novaSenha.length < 4) {
+            mensagemSenha.textContent = "A nova senha deve ter pelo menos 4 caracteres.";
+            return;
+        }
+
+        if (novaSenha !== confirmar) {
+            mensagemSenha.textContent = "A nova senha e a confirmação não coincidem.";
+            return;
+        }
+
+        try {
+            const resposta = await fetch("/api/usuario/senha", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    senha_atual: senhaAtual,
+                    nova_senha: novaSenha
+                })
+            });
+
+            const data = await resposta.json();
+
+            if (resposta.ok && data.ok) {
+                fecharModalSenha();
+                alert("Senha atualizada com sucesso!");
+            } else {
+                mensagemSenha.textContent = data.erro || "Não foi possível alterar a senha.";
+            }
+        } catch (err) {
+            mensagemSenha.textContent = "Erro de conexão ao alterar senha.";
         }
     });
 }

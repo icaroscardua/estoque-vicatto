@@ -36,6 +36,7 @@
                 </div>
                 <div class="topo-acoes">
                     <span id="badge-perfil" class="badge-perfil"></span>
+                    <button type="button" id="btn-abrir-senha" class="btn-sair">Senha</button>
                     <button type="button" id="btn-sair" class="btn-sair">Sair</button>
                 </div>
             </header>
@@ -190,6 +191,7 @@
                 </div>
             </section>
         </div>
+
         <!-- MODAL DE CORREÇÃO DE MOVIMENTAÇÃO -->
         <div id="modal-correcao" class="modal-fundo" hidden>
             <section class="modal-card card-vicatto">
@@ -217,6 +219,29 @@
                 <div class="linha-dupla">
                     <button type="button" id="btn-cancelar-correcao" class="btn-secundario">Cancelar</button>
                     <button type="button" id="btn-salvar-correcao" class="btn-primario">Confirmar</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- MODAL DE TROCA DE SENHA DO PRÓPRIO USUÁRIO -->
+        <div id="modal-senha" class="modal-fundo" hidden>
+            <section class="modal-card card-vicatto">
+                <h3>Alterar Minha Senha</h3>
+
+                <label for="senha-atual">Senha atual</label>
+                <input type="password" id="senha-atual" placeholder="Digite sua senha atual" autocomplete="current-password">
+
+                <label for="nova-senha">Nova senha (mín. 4 caracteres)</label>
+                <input type="password" id="nova-senha" placeholder="Digite a nova senha" autocomplete="new-password">
+
+                <label for="confirmar-nova-senha">Confirmar nova senha</label>
+                <input type="password" id="confirmar-nova-senha" placeholder="Repita a nova senha" autocomplete="new-password">
+
+                <p id="mensagem-senha" class="mensagem-feedback" aria-live="polite"></p>
+
+                <div class="linha-dupla">
+                    <button type="button" id="btn-cancelar-senha" class="btn-secundario">Cancelar</button>
+                    <button type="button" id="btn-salvar-senha" class="btn-primario">Atualizar</button>
                 </div>
             </section>
         </div>

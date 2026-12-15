@@ -11,6 +11,7 @@ from database import (
     registrar_movimentacao,
     listar_movimentacoes,
     corrigir_movimentacao,
+    alterar_senha_usuario,
 )
 
 app = Flask(__name__)
@@ -47,6 +48,26 @@ def logout():
     session.clear()
     return jsonify({"ok": True}), 200
 
+@app.route("/api/usuario/senha", methods=["PUT"])
+def rota_alterar_senha():
+    usuario_id = session.get("id_usuario")
+    if not usuario_id:
+        return jsonify({"ok": False, "erro": "Não autenticado"}), 401
+
+    dados = request.get_json() or {}
+    senha_atual = dados.get("senha_atual", "")
+    nova_senha = dados.get("nova_senha", "")
+
+    try:
+        alterar_senha_usuario(
+            usuario_id=usuario_id,
+            senha_atual=senha_atual,
+            nova_senha=nova_senha,
+        )
+    except ValueError as e:
+        return jsonify({"ok": False, "erro": str(e)}), 400
+
+    return jsonify({"ok": True}), 200
 
 @app.route("/api/produtos", methods=["GET", "POST"])
 def produtos():

@@ -533,3 +533,18 @@ body.tema-vicatto button {
     text-transform: uppercase;
     color: #d6b98c;
 }
+
+/* BOTÃO DE TROCAR SENHA NO TOPO */
+.btn-senha {
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(214, 185, 140, 0.35);
+    background-color: rgba(214, 185, 140, 0.1);
+    color: #e6c280;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.btn-senha:hover {
+    background-color: rgba(214, 185, 140, 0.2);
+}
