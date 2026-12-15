@@ -103,7 +103,7 @@ def listar_produtos(setor="todos"):
         cursor.execute("""
             SELECT id_produto, nome, categoria, quantidade_atual, estoque_minimo, unidade
             FROM produtos
-            WHERE categoria = ?
+            WHERE categoria IN (?, 'geral')
             ORDER BY nome ASC
         """,
             (setor,),
@@ -127,8 +127,8 @@ def cadastrar_produto(nome, categoria, quantidade_atual, unidade, estoque_minimo
     if not nome_limpo:
         raise ValueError("Nome do produto é obrigatório")
 
-    if categoria_limpa not in ("salao", "bar", "cozinha"):
-        raise ValueError("Categoria inválida! Escolha entre salão, bar ou cozinha")
+    if categoria_limpa not in ("salao", "bar", "cozinha", "geral"):
+        raise ValueError("Categoria inválida! Escolha entre salão, bar, cozinha ou geral")
 
     if float(estoque_minimo) < 0:
         raise ValueError("O estoque mínimo não pode ser negativo")
@@ -178,8 +178,8 @@ def registrar_movimentacao(produto_id, usuario_id, tipo, quantidade, setor_usuar
         if produto is None:
             raise ValueError("Produto não encontrado")
 
-        if setor_usuario != "todos" and produto["categoria"] != setor_usuario:
-            raise ValueError("Você só pode movimentar produtos do seu próprio setor")
+        if setor_usuario != "todos" and produto["categoria"] not in (setor_usuario, "geral"):
+            raise ValueError("Você só pode movimentar produtos do seu próprio setor ou de uso geral!")
 
         if tipo == "entrada":
             cursor.execute(
@@ -233,7 +233,7 @@ def listar_movimentacoes(limite=30, setor="todos"):
             FROM movimentacoes m
             JOIN produtos p ON m.id_produto = p.id_produto
             JOIN usuarios u ON m.id_usuario = u.id_usuario
-            WHERE p.categoria = ?
+            WHERE p.categoria IN (?, 'geral')
             ORDER BY m.id_movimentacao DESC
             LIMIT ?
             """,

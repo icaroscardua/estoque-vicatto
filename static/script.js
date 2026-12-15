@@ -44,7 +44,8 @@ const NOMES_SETOR = {
     salao: "Salão",
     bar: "Bar",
     cozinha: "Cozinha",
-    todos: "Geral"
+    geral: "Geral",
+    todos: "Todos"
 };
 
 function formatarNome(nome) {
@@ -174,7 +175,7 @@ function renderizarProdutos() {
         spanNome.textContent = produto.nome;
         blocoInfo.appendChild(spanNome);
 
-        if (ehGerente) {
+        if (ehGerente || produto.categoria === "geral") {
             const tagSetor = document.createElement("span");
             tagSetor.className = "tag-setor";
             tagSetor.textContent = NOMES_SETOR[produto.categoria] || produto.categoria;
