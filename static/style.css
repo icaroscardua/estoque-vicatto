@@ -322,3 +322,68 @@ body.tema-vicatto button {
     font-size: 14px;
     color: #e6c280;
 }
+
+/* NAVEGAÇÃO POR ABAS (TELAS SEPARADAS) */
+.menu-abas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+    background-color: #161113;
+    padding: 6px;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 235, 214, 0.14);
+}
+
+.aba-btn {
+    padding: 10px 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #b0a093;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.aba-btn.ativa {
+    background-color: #6b1020;
+    color: #f5ebd6;
+}
+
+.cabecalho-secao {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid rgba(245, 235, 214, 0.12);
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+}
+
+.cabecalho-secao h3 {
+    margin: 0 !important;
+    border-bottom: none !important;
+    padding-bottom: 0 !important;
+}
+
+.select-filtro {
+    width: auto !important;
+    margin-top: 0 !important;
+    padding: 6px 10px !important;
+    font-size: 13px !important;
+}
+
+.tag-setor {
+    display: inline-block;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+    background-color: rgba(214, 185, 140, 0.14);
+    color: #d6b98c;
+    border: 1px solid rgba(214, 185, 140, 0.28);
+}

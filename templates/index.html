@@ -32,7 +32,7 @@
             <header class="topo-painel card-vicatto">
                 <div>
                     <p class="topo-sub">VICATTO PIZZERIA</p>
-                    <h2 class="topo-titulo">Controle de Estoque</h2>
+                    <h2 id="saudacao-usuario" class="topo-titulo">Controle de Estoque</h2>
                 </div>
                 <div class="topo-acoes">
                     <span id="badge-perfil" class="badge-perfil"></span>
@@ -40,65 +40,104 @@
                 </div>
             </header>
 
-            <section class="card-vicatto">
-                <h3>Movimentar Estoque</h3>
-                <label for="produto-movimentacao">Produto</label>
-                <select id="produto-movimentacao"></select>
+            <!-- MENU DE TELAS (Visível apenas para Gerentes) -->
+            <nav id="menu-abas" class="menu-abas" hidden>
+                <button type="button" id="btn-aba-operacao" class="aba-btn ativa">Estoque & Uso</button>
+                <button type="button" id="btn-aba-cadastro" class="aba-btn">Nova Mercadoria</button>
+            </nav>
 
-                <div class="linha-dupla">
-                    <div>
-                        <label for="tipo-movimentacao">Operação</label>
-                        <select id="tipo-movimentacao">
-                            <option value="entrada">Entrada</option>
-                            <option value="saida">Retirada</option>
+            <!-- TELA 1: OPERAÇÃO, ESTOQUE E HISTÓRICO -->
+            <div id="aba-operacao">
+                <section class="card-vicatto">
+                    <h3>Movimentar Estoque</h3>
+                    <label for="produto-movimentacao">Produto</label>
+                    <select id="produto-movimentacao"></select>
+
+                    <div class="linha-dupla">
+                        <div>
+                            <label for="tipo-movimentacao">Operação</label>
+                            <select id="tipo-movimentacao">
+                                <option value="entrada">Entrada</option>
+                                <option value="saida">Retirada</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="qtd-movimentacao">Quantidade</label>
+                            <input type="number" id="qtd-movimentacao" step="any" min="0.01" placeholder="Ex.: 2.5">
+                        </div>
+                    </div>
+
+                    <button type="button" id="btn-registrar-mov" class="btn-primario">Registrar Movimentação</button>
+                    <p id="mensagem-mov" class="mensagem-feedback" aria-live="polite"></p>
+                </section>
+
+                <section class="card-vicatto">
+                    <div class="cabecalho-secao">
+                        <h3>Estoque Atual</h3>
+                        <!-- Filtro rápido de setor para os gerentes -->
+                        <select id="filtro-categoria" class="select-filtro" hidden>
+                            <option value="todos">Todos os setores</option>
+                            <option value="salao">Salão</option>
+                            <option value="bar">Bar</option>
+                            <option value="cozinha">Cozinha</option>
                         </select>
                     </div>
+                    <ul id="lista-produtos" class="lista-vicatto"></ul>
+                </section>
 
-                    <div>
-                        <label for="qtd-movimentacao">Quantidade</label>
-                        <input type="number" id="qtd-movimentacao" step="any" min="0.01" placeholder="Ex.: 2.5">
+                <section class="card-vicatto">
+                    <h3>Últimas Movimentações</h3>
+                    <ul id="lista-movimentacoes" class="lista-vicatto"></ul>
+                </section>
+            </div>
+
+            <!-- TELA 2: CADASTRO DE NOVAS MERCADORIAS (Exclusivo Gerentes) -->
+            <div id="aba-cadastro" hidden>
+                <section class="card-vicatto">
+                    <h3>Cadastrar Nova Mercadoria</h3>
+
+                    <label for="nome-produto">Nome da mercadoria</label>
+                    <input type="text" id="nome-produto" placeholder="Ex.: Mussarela, Heineken 600ml...">
+
+                    <div class="linha-dupla">
+                        <div>
+                            <label for="categoria-produto">Setor / Categoria</label>
+                            <select id="categoria-produto">
+                                <option value="cozinha">Cozinha</option>
+                                <option value="bar">Bar</option>
+                                <option value="salao">Salão</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="unidade-produto">Unidade</label>
+                            <select id="unidade-produto">
+                                <option value="kg">kg</option>
+                                <option value="un">un</option>
+                                <option value="pct">pct</option>
+                                <option value="L">L</option>
+                                <option value="cx">cx</option>
+                            </select>
+                        </div>
                     </div>
-                </div>
 
-                <button type="button" id="btn-registrar-mov" class="btn-primario">Registrar Movimentação</button>
-                <p id="mensagem-mov" class="mensagem-feedback" aria-live="polite"></p>
-            </section>
+                    <div class="linha-dupla">
+                        <div>
+                            <label for="qtd-inicial">Qtd. Inicial</label>
+                            <input type="number" id="qtd-inicial" step="any" min="0" placeholder="0">
+                        </div>
 
-            <section id="bloco-cadastro-produto" class="card-vicatto">
-                <h3>Novo Produto</h3>
-                <label for="nome-produto">Nome do produto</label>
-                <input type="text" id="nome-produto" placeholder="Ex.: Mussarela, Calabresa...">
-
-                <div class="linha-dupla">
-                    <div>
-                        <label for="qtd-inicial">Qtd. Inicial</label>
-                        <input type="number" id="qtd-inicial" step="any" min="0" placeholder="0">
+                        <div>
+                            <label for="estoque-minimo">Estoque Mínimo</label>
+                            <input type="number" id="estoque-minimo" step="any" min="0" placeholder="Alerta em...">
+                        </div>
                     </div>
 
-                    <div>
-                        <label for="unidade-produto">Unidade</label>
-                        <select id="unidade-produto">
-                            <option value="kg">kg</option>
-                            <option value="un">un</option>
-                            <option value="pct">pct</option>
-                            <option value="L">L</option>
-                        </select>
-                    </div>
-                </div>
-
-                <button type="button" id="btn-cadastrar-produto" class="btn-secundario">Adicionar Produto</button>
-                <p id="mensagem-cadastro" class="mensagem-feedback" aria-live="polite"></p>
-            </section>
-
-            <section class="card-vicatto">
-                <h3>Estoque Atual</h3>
-                <ul id="lista-produtos" class="lista-vicatto"></ul>
-            </section>
-
-            <section class="card-vicatto">
-                <h3>Últimas Movimentações</h3>
-                <ul id="lista-movimentacoes" class="lista-vicatto"></ul>
-            </section>
+                    <button type="button" id="btn-cadastrar-produto" class="btn-primario">Salvar Mercadoria</button>
+                    <p id="mensagem-cadastro" class="mensagem-feedback" aria-live="polite"></p>
+                </section>
+            </div>
         </section>
     </main>
 

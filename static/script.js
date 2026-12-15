@@ -6,14 +6,24 @@ const mensagemErro = document.getElementById("mensagem-erro");
 const telaLogin = document.getElementById("tela-login");
 const painelEstoque = document.getElementById("painel-estoque");
 
+const saudacaoUsuario = document.getElementById("saudacao-usuario");
 const badgePerfil = document.getElementById("badge-perfil");
-const blocoCadastroProduto = document.getElementById("bloco-cadastro-produto");
+
+const menuAbas = document.getElementById("menu-abas");
+const btnAbaOperacao = document.getElementById("btn-aba-operacao");
+const btnAbaCadastro = document.getElementById("btn-aba-cadastro");
+const abaOperacao = document.getElementById("aba-operacao");
+const abaCadastro = document.getElementById("aba-cadastro");
 
 const inputNomeProduto = document.getElementById("nome-produto");
+const selectCategoriaProduto = document.getElementById("categoria-produto");
 const inputQtdInicial = document.getElementById("qtd-inicial");
+const inputEstoqueMinimo = document.getElementById("estoque-minimo");
 const selectUnidadeProduto = document.getElementById("unidade-produto");
 const btnCadastrarProduto = document.getElementById("btn-cadastrar-produto");
 const mensagemCadastro = document.getElementById("mensagem-cadastro");
+
+const filtroCategoria = document.getElementById("filtro-categoria");
 const listaProdutos = document.getElementById("lista-produtos");
 
 const selectProdutoMov = document.getElementById("produto-movimentacao");
@@ -23,18 +33,60 @@ const btnRegistrarMov = document.getElementById("btn-registrar-mov");
 const mensagemMov = document.getElementById("mensagem-mov");
 const listaMovimentacoes = document.getElementById("lista-movimentacoes");
 
-let perfilAtual = null;
+let usuarioAtual = null;
+let todosProdutos = [];
+
+const NOMES_SETOR = {
+    salao: "Salão",
+    bar: "Bar",
+    cozinha: "Cozinha",
+    todos: "Geral"
+};
+
+function formatarNome(nome) {
+    if (!nome) return "";
+    return nome.charAt(0).toUpperCase() + nome.slice(1);
+}
+
+function alternarAba(nomeAba) {
+    const mostrarCadastro = nomeAba === "cadastro" && usuarioAtual && usuarioAtual.perfil === "gerente";
+
+    abaOperacao.hidden = mostrarCadastro;
+    abaCadastro.hidden = !mostrarCadastro;
+
+    btnAbaOperacao.classList.toggle("ativa", !mostrarCadastro);
+    btnAbaCadastro.classList.toggle("ativa", mostrarCadastro);
+
+    if (mensagemCadastro) mensagemCadastro.textContent = "";
+    if (mensagemMov) mensagemMov.textContent = "";
+}
 
 function aplicarPermissoesPorPerfil() {
-    const ehGerente = perfilAtual === "gerente";
+    const perfil = usuarioAtual ? usuarioAtual.perfil : null;
+    const setor = usuarioAtual ? usuarioAtual.setor : null;
+    const ehGerente = perfil === "gerente";
+
+    if (saudacaoUsuario && usuarioAtual) {
+        saudacaoUsuario.textContent = `Olá, ${formatarNome(usuarioAtual.username)}`;
+    }
 
     if (badgePerfil) {
-        badgePerfil.textContent = perfilAtual || "";
+        badgePerfil.textContent = ehGerente ? "GERENTE" : (NOMES_SETOR[setor] || setor || "");
     }
 
-    if (blocoCadastroProduto) {
-        blocoCadastroProduto.hidden = !ehGerente;
+    if (menuAbas) {
+        menuAbas.hidden = !ehGerente;
     }
+
+    if (filtroCategoria) {
+        filtroCategoria.hidden = !ehGerente;
+        if (!ehGerente) {
+            filtroCategoria.value = "todos";
+        }
+    }
+
+    // Sempre inicia na tela de operação ao logar
+    alternarAba("operacao");
 
     if (selectTipoMov) {
         const opcaoEntrada = selectTipoMov.querySelector('option[value="entrada"]');
@@ -48,6 +100,60 @@ function aplicarPermissoesPorPerfil() {
     }
 }
 
+function renderizarProdutos() {
+    const ehGerente = usuarioAtual && usuarioAtual.perfil === "gerente";
+    const categoriaSelecionada = (ehGerente && filtroCategoria) ? filtroCategoria.value : "todos";
+
+    const produtosFiltrados = categoriaSelecionada === "todos"
+        ? todosProdutos
+        : todosProdutos.filter((p) => p.categoria === categoriaSelecionada);
+
+    listaProdutos.innerHTML = "";
+    selectProdutoMov.innerHTML = "";
+
+    if (produtosFiltrados.length === 0) {
+        const vazio = document.createElement("li");
+        vazio.className = "item-vazio";
+        vazio.textContent = "Nenhuma mercadoria encontrada neste setor.";
+        listaProdutos.appendChild(vazio);
+
+        const opcaoVazia = document.createElement("option");
+        opcaoVazia.value = "";
+        opcaoVazia.textContent = "Sem produtos disponíveis";
+        selectProdutoMov.appendChild(opcaoVazia);
+        return;
+    }
+
+    for (const produto of produtosFiltrados) {
+        const item = document.createElement("li");
+        const blocoInfo = document.createElement("div");
+
+        const spanNome = document.createElement("span");
+        spanNome.textContent = produto.nome;
+        blocoInfo.appendChild(spanNome);
+
+        if (ehGerente) {
+            const tagSetor = document.createElement("span");
+            tagSetor.className = "tag-setor";
+            tagSetor.textContent = NOMES_SETOR[produto.categoria] || produto.categoria;
+            blocoInfo.appendChild(tagSetor);
+        }
+
+        const spanSaldo = document.createElement("strong");
+        spanSaldo.textContent = `${produto.quantidade_atual} ${produto.unidade}`;
+
+        item.appendChild(blocoInfo);
+        item.appendChild(spanSaldo);
+        listaProdutos.appendChild(item);
+
+        const opcao = document.createElement("option");
+        opcao.value = produto.id_produto;
+        const prefixoSetor = ehGerente ? `[${NOMES_SETOR[produto.categoria] || produto.categoria}] ` : "";
+        opcao.textContent = `${prefixoSetor}${produto.nome} (${produto.quantidade_atual} ${produto.unidade})`;
+        selectProdutoMov.appendChild(opcao);
+    }
+}
+
 async function carregarProdutos() {
     const resposta = await fetch("/api/produtos");
     const produtos = await resposta.json();
@@ -56,40 +162,8 @@ async function carregarProdutos() {
         return;
     }
 
-    listaProdutos.innerHTML = "";
-    selectProdutoMov.innerHTML = "";
-
-    if (produtos.length === 0) {
-        const vazio = document.createElement("li");
-        vazio.className = "item-vazio";
-        vazio.textContent = "Nenhum produto cadastrado ainda.";
-        listaProdutos.appendChild(vazio);
-
-        const opcaoVazia = document.createElement("option");
-        opcaoVazia.value = "";
-        opcaoVazia.textContent = "Cadastre um produto primeiro";
-        selectProdutoMov.appendChild(opcaoVazia);
-        return;
-    }
-
-    for (const produto of produtos) {
-        const item = document.createElement("li");
-
-        const spanNome = document.createElement("span");
-        spanNome.textContent = produto.nome;
-
-        const spanSaldo = document.createElement("strong");
-        spanSaldo.textContent = `${produto.quantidade_atual} ${produto.unidade}`;
-
-        item.appendChild(spanNome);
-        item.appendChild(spanSaldo);
-        listaProdutos.appendChild(item);
-
-        const opcao = document.createElement("option");
-        opcao.value = produto.id_produto;
-        opcao.textContent = `${produto.nome} (${produto.quantidade_atual} ${produto.unidade})`;
-        selectProdutoMov.appendChild(opcao);
-    }
+    todosProdutos = produtos;
+    renderizarProdutos();
 }
 
 async function carregarMovimentacoes() {
@@ -124,7 +198,8 @@ async function carregarMovimentacoes() {
 
         const detalhe = document.createElement("span");
         detalhe.className = "detalhe-mov";
-        detalhe.textContent = `Por ${mov.username} • ${mov.data_hora}`;
+        const nomeSetor = NOMES_SETOR[mov.categoria] || mov.categoria || "";
+        detalhe.textContent = `Por ${formatarNome(mov.username)} (${nomeSetor}) • ${mov.data_hora}`;
 
         blocoTexto.appendChild(tag);
         blocoTexto.appendChild(textoPrincipal);
@@ -155,12 +230,11 @@ async function realizarLogin() {
         const data = await resposta.json();
 
         if (resposta.ok && data.ok) {
-            perfilAtual = data.usuario ? data.usuario.perfil : null;
+            usuarioAtual = data.usuario || null;
             telaLogin.hidden = true;
             painelEstoque.hidden = false;
             inputSenha.value = "";
-            mensagemMov.textContent = "";
-            if (mensagemCadastro) mensagemCadastro.textContent = "";
+            if (filtroCategoria) filtroCategoria.value = "todos";
 
             aplicarPermissoesPorPerfil();
             await carregarProdutos();
@@ -181,9 +255,24 @@ inputSenha.addEventListener("keydown", (evento) => {
     }
 });
 
+if (btnAbaOperacao && btnAbaCadastro) {
+    btnAbaOperacao.addEventListener("click", () => alternarAba("operacao"));
+    btnAbaCadastro.addEventListener("click", () => alternarAba("cadastro"));
+}
+
+if (filtroCategoria) {
+    filtroCategoria.addEventListener("change", renderizarProdutos);
+}
+
 if (btnSair) {
-    btnSair.addEventListener("click", () => {
-        perfilAtual = null;
+    btnSair.addEventListener("click", async () => {
+        try {
+            await fetch("/api/logout", { method: "POST" });
+        } catch (err) {
+            // Segue limpando a tela mesmo se falhar rede
+        }
+        usuarioAtual = null;
+        todosProdutos = [];
         painelEstoque.hidden = true;
         telaLogin.hidden = false;
         inputUsuario.value = "";
@@ -194,13 +283,15 @@ if (btnSair) {
 
 btnCadastrarProduto.addEventListener("click", async () => {
     const nome = inputNomeProduto.value.trim();
-    const quantidade = inputQtdInicial.value === "" ? 0 : parseFloat(inputQtdInicial.value);
+    const categoria = selectCategoriaProduto.value;
     const unidade = selectUnidadeProduto.value;
+    const quantidade = inputQtdInicial.value === "" ? 0 : parseFloat(inputQtdInicial.value);
+    const estoqueMinimo = inputEstoqueMinimo.value === "" ? 0 : parseFloat(inputEstoqueMinimo.value);
 
-    if (mensagemCadastro) mensagemCadastro.textContent = "";
+    mensagemCadastro.textContent = "";
 
     if (!nome) {
-        if (mensagemCadastro) mensagemCadastro.textContent = "Informe o nome do produto.";
+        mensagemCadastro.textContent = "Informe o nome da mercadoria.";
         return;
     }
 
@@ -210,7 +301,9 @@ btnCadastrarProduto.addEventListener("click", async () => {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 nome: nome,
+                categoria: categoria,
                 quantidade_atual: isNaN(quantidade) ? 0 : quantidade,
+                estoque_minimo: isNaN(estoqueMinimo) ? 0 : estoqueMinimo,
                 unidade: unidade
             })
         });
@@ -220,13 +313,14 @@ btnCadastrarProduto.addEventListener("click", async () => {
         if (resposta.ok && data.ok) {
             inputNomeProduto.value = "";
             inputQtdInicial.value = "";
-            if (mensagemCadastro) mensagemCadastro.textContent = "Produto adicionado com sucesso!";
+            inputEstoqueMinimo.value = "";
+            mensagemCadastro.textContent = "Mercadoria cadastrada com sucesso!";
             await carregarProdutos();
         } else {
-            if (mensagemCadastro) mensagemCadastro.textContent = data.erro || "Não foi possível cadastrar o produto.";
+            mensagemCadastro.textContent = data.erro || "Não foi possível cadastrar a mercadoria.";
         }
     } catch (err) {
-        if (mensagemCadastro) mensagemCadastro.textContent = "Erro de conexão ao cadastrar produto.";
+        mensagemCadastro.textContent = "Erro de conexão ao cadastrar mercadoria.";
     }
 });
 
@@ -262,7 +356,6 @@ btnRegistrarMov.addEventListener("click", async () => {
         if (resposta.ok && data.ok) {
             inputQtdMov.value = "";
             mensagemMov.textContent = "Movimentação registrada!";
-            aplicarPermissoesPorPerfil();
             await carregarProdutos();
             await carregarMovimentacoes();
         } else {
