@@ -5,6 +5,8 @@ from database import (
     verificar_login,
     listar_produtos,
     cadastrar_produto,
+    editar_produto,
+    excluir_produto,
     registrar_movimentacao,
     listar_movimentacoes,
 )
@@ -92,6 +94,49 @@ def produtos():
 
         return jsonify({"ok": True}), 201
 
+@app.route("/api/produtos/<int:produto_id>", methods=["PUT", "DELETE"])
+def gerenciar_produto_id(produto_id):
+    usuario_id = session.get("id_usuario")
+    if not usuario_id:
+        return jsonify({"ok": False, "erro": "Não autenticado"}), 401
+
+    if session.get("perfil") != "gerente":
+        return jsonify({
+            "ok": False,
+            "erro": "Apenas gerentes podem editar ou excluir mercadorias."
+        }), 403
+
+    if request.method == "PUT":
+        dados = request.get_json() or {}
+        nome = dados.get("nome", "")
+        categoria = dados.get("categoria", "")
+        unidade = dados.get("unidade", "un")
+
+        try:
+            estoque_minimo = float(dados.get("estoque_minimo", 0))
+        except (TypeError, ValueError):
+            return jsonify({"ok": False, "erro": "Estoque mínimo inválido."}), 400
+
+        try:
+            editar_produto(
+                produto_id=produto_id,
+                nome=nome,
+                categoria=categoria,
+                unidade=unidade,
+                estoque_minimo=estoque_minimo,
+            )
+        except ValueError as e:
+            return jsonify({"ok": False, "erro": str(e)}), 400
+
+        return jsonify({"ok": True}), 200
+
+    if request.method == "DELETE":
+        try:
+            excluir_produto(produto_id)
+        except ValueError as e:
+            return jsonify({"ok": False, "erro": str(e)}), 404
+
+        return jsonify({"ok": True}), 200
 
 @app.route("/api/movimentacoes", methods=["GET", "POST"])
 def movimentacoes():

@@ -27,7 +27,8 @@ def inicializar_db():
             categoria TEXT NOT NULL,
             quantidade_atual REAL NOT NULL DEFAULT 0,
             estoque_minimo REAL NOT NULL DEFAULT 0,
-            unidade TEXT NOT NULL
+            unidade TEXT NOT NULL,
+            ativo INTEGER NOT NULL DEFAULT 1
         )
     """)
 
@@ -103,8 +104,8 @@ def listar_produtos(setor="todos"):
         cursor.execute("""
             SELECT id_produto, nome, categoria, quantidade_atual, estoque_minimo, unidade
             FROM produtos
-            WHERE categoria IN (?, 'geral')
-            ORDER BY nome ASC
+            WHERE ativo = 1 AND categoria IN (?, 'geral')
+            ORDER BY categoria ASC, nome ASC
         """,
             (setor,),
         )
@@ -112,6 +113,7 @@ def listar_produtos(setor="todos"):
         cursor.execute("""
                 SELECT id_produto, nome, categoria, quantidade_atual, estoque_minimo, unidade
                 FROM produtos
+                WHERE ativo = 1
                 ORDER BY categoria ASC, nome ASC
         """)
 
@@ -122,13 +124,13 @@ def listar_produtos(setor="todos"):
 
 def cadastrar_produto(nome, categoria, quantidade_atual, unidade, estoque_minimo=0):
     nome_limpo = (nome or "").strip()
-    categoria_limpa= (categoria or "").strip().lower()
+    categoria_limpa = (categoria or "").strip().lower()
 
     if not nome_limpo:
         raise ValueError("Nome do produto é obrigatório")
 
     if categoria_limpa not in ("salao", "bar", "cozinha", "geral"):
-        raise ValueError("Categoria inválida! Escolha entre salão, bar, cozinha ou geral")
+        raise ValueError("Categoria inválida. Escolha entre salão, bar, cozinha ou geral")
 
     if float(estoque_minimo) < 0:
         raise ValueError("O estoque mínimo não pode ser negativo")
@@ -136,11 +138,41 @@ def cadastrar_produto(nome, categoria, quantidade_atual, unidade, estoque_minimo
     conn = conectar_db()
     cursor = conn.cursor()
 
+    cursor.execute(
+        "SELECT id_produto, ativo FROM produtos WHERE LOWER(TRIM(nome)) = LOWER(?)",
+        (nome_limpo,),
+    )
+    existente = cursor.fetchone()
+
+    if existente is not None:
+        if existente["ativo"] == 1:
+            conn.close()
+            return False
+        else:
+            cursor.execute(
+                """
+                UPDATE produtos
+                SET nome = ?, categoria = ?, quantidade_atual = ?, estoque_minimo = ?, unidade = ?, ativo = 1
+                WHERE id_produto = ?
+                """,
+                (
+                    nome_limpo,
+                    categoria_limpa,
+                    float(quantidade_atual),
+                    float(estoque_minimo),
+                    unidade,
+                    existente["id_produto"],
+                ),
+            )
+            conn.commit()
+            conn.close()
+            return True
+
     try:
         cursor.execute(
             """
-            INSERT INTO produtos (nome, categoria, quantidade_atual, estoque_minimo, unidade)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO produtos (nome, categoria, quantidade_atual, estoque_minimo, unidade, ativo)
+            VALUES (?, ?, ?, ?, ?, 1)
             """,
             (nome_limpo, categoria_limpa, float(quantidade_atual), float(estoque_minimo), unidade),
         )
@@ -153,6 +185,68 @@ def cadastrar_produto(nome, categoria, quantidade_atual, unidade, estoque_minimo
     conn.close()
     return True
 
+def editar_produto(produto_id, nome, categoria, unidade, estoque_minimo=0):
+    nome_limpo = (nome or "").strip()
+    categoria_limpa = (categoria or "").strip().lower()
+
+    if not nome_limpo:
+        raise ValueError("Nome do produto é obrigatório")
+
+    if categoria_limpa not in ("salao", "bar", "cozinha", "geral"):
+        raise ValueError("Categoria inválida. Escolha entre salão, bar, cozinha ou geral")
+
+    if float(estoque_minimo) < 0:
+        raise ValueError("O estoque mínimo não pode ser negativo")
+
+    conn = conectar_db()
+    cursor = conn.cursor()
+
+    # Verifica se outro produto diferente já usa esse mesmo nome
+    cursor.execute(
+        "SELECT id_produto FROM produtos WHERE LOWER(TRIM(nome)) = LOWER(?) AND id_produto != ?",
+        (nome_limpo, produto_id),
+    )
+    if cursor.fetchone():
+        conn.close()
+        raise ValueError("Já existe outra mercadoria cadastrada com esse nome")
+
+    try:
+        cursor.execute(
+            """
+            UPDATE produtos
+            SET nome = ?, categoria = ?, unidade = ?, estoque_minimo = ?
+            WHERE id_produto = ? AND ativo = 1
+            """,
+            (nome_limpo, categoria_limpa, unidade, float(estoque_minimo), produto_id),
+        )
+        if cursor.rowcount == 0:
+            raise ValueError("Mercadoria não encontrada")
+        conn.commit()
+    except sqlite3.IntegrityError:
+        conn.rollback()
+        conn.close()
+        raise ValueError("Já existe outra mercadoria cadastrada com esse nome")
+
+    conn.close()
+    return True
+
+
+def excluir_produto(produto_id):
+    conn = conectar_db()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        "UPDATE produtos SET ativo = 0 WHERE id_produto = ? AND ativo = 1",
+        (produto_id,),
+    )
+    alterados = cursor.rowcount
+    conn.commit()
+    conn.close()
+
+    if alterados == 0:
+        raise ValueError("Mercadoria não encontrada ou já excluída")
+
+    return True
 
 def registrar_movimentacao(produto_id, usuario_id, tipo, quantidade, setor_usuario="todos"):
     if tipo not in ("entrada", "saida"):
@@ -170,7 +264,7 @@ def registrar_movimentacao(produto_id, usuario_id, tipo, quantidade, setor_usuar
 
     try:
         cursor.execute(
-            "SELECT categoria, quantidade_atual FROM produtos WHERE id_produto = ?",
+            "SELECT categoria, quantidade_atual FROM produtos WHERE id_produto = ? AND ativo = 1",
             (produto_id,),
         )
         produto = cursor.fetchone()
