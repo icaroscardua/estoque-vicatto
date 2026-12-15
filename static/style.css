@@ -387,3 +387,65 @@ body.tema-vicatto button {
     color: #d6b98c;
     border: 1px solid rgba(214, 185, 140, 0.28);
 }
+
+/* ALERTA DE ESTOQUE BAIXO */
+.card-alerta {
+    background: linear-gradient(135deg, #3b1114 0%, #1f0d0f 100%);
+    border: 1px solid rgba(255, 138, 128, 0.45);
+    border-left: 4px solid #ff8a80;
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+.titulo-alerta {
+    margin: 0 0 8px;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    font-weight: bold;
+    color: #ff8a80;
+}
+
+.lista-alertas {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+    color: #f5ebd6;
+}
+
+.lista-alertas li {
+    padding: 4px 0;
+    border-bottom: 1px dashed rgba(255, 138, 128, 0.2);
+}
+
+.lista-alertas li:last-child {
+    border-bottom: none;
+}
+
+.tag-baixo {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 0.6px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+    background-color: rgba(211, 47, 47, 0.3);
+    color: #ff8a80;
+    border: 1px solid rgba(255, 138, 128, 0.45);
+}
+
+.saldo-critico {
+    color: #ff8a80;
+}
+
+.texto-minimo {
+    display: block;
+    font-size: 11px;
+    font-weight: normal;
+    color: #b0a093;
+    text-align: right;
+}

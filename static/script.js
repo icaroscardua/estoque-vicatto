@@ -33,6 +33,10 @@ const btnRegistrarMov = document.getElementById("btn-registrar-mov");
 const mensagemMov = document.getElementById("mensagem-mov");
 const listaMovimentacoes = document.getElementById("lista-movimentacoes");
 
+const painelAlertas = document.getElementById("painel-alertas");
+const tituloAlerta = document.getElementById("titulo-alerta");
+const listaAlertas = document.getElementById("lista-alertas");
+
 let usuarioAtual = null;
 let todosProdutos = [];
 
@@ -100,7 +104,44 @@ function aplicarPermissoesPorPerfil() {
     }
 }
 
+function estaComEstoqueBaixo(produto) {
+    const minimo = parseFloat(produto.estoque_minimo || 0);
+    const atual = parseFloat(produto.quantidade_atual || 0);
+    return minimo > 0 && atual <= minimo;
+}
+
+function atualizarPainelAlertas() {
+    if (!painelAlertas || !tituloAlerta || !listaAlertas) {
+        return;
+    }
+
+    const ehGerente = usuarioAtual && usuarioAtual.perfil === "gerente";
+    const criticos = todosProdutos.filter(estaComEstoqueBaixo);
+
+    if (criticos.length === 0) {
+        painelAlertas.hidden = true;
+        listaAlertas.innerHTML = "";
+        return;
+    }
+
+    painelAlertas.hidden = false;
+    tituloAlerta.textContent = criticos.length === 1
+        ? "Atenção: 1 mercadoria com estoque baixo"
+        : `Atenção: ${criticos.length} mercadorias com estoque baixo`;
+
+    listaAlertas.innerHTML = "";
+
+    for (const prod of criticos) {
+        const li = document.createElement("li");
+        const setorTxt = ehGerente ? ` [${NOMES_SETOR[prod.categoria] || prod.categoria}]` : "";
+        li.textContent = `• ${prod.nome}${setorTxt}: restam ${prod.quantidade_atual} ${prod.unidade} (mín. ${prod.estoque_minimo} ${prod.unidade})`;
+        listaAlertas.appendChild(li);
+    }
+}
+
 function renderizarProdutos() {
+    atualizarPainelAlertas();
+
     const ehGerente = usuarioAtual && usuarioAtual.perfil === "gerente";
     const categoriaSelecionada = (ehGerente && filtroCategoria) ? filtroCategoria.value : "todos";
 
@@ -125,6 +166,7 @@ function renderizarProdutos() {
     }
 
     for (const produto of produtosFiltrados) {
+        const critico = estaComEstoqueBaixo(produto);
         const item = document.createElement("li");
         const blocoInfo = document.createElement("div");
 
@@ -139,11 +181,30 @@ function renderizarProdutos() {
             blocoInfo.appendChild(tagSetor);
         }
 
+        if (critico) {
+            const tagBaixo = document.createElement("span");
+            tagBaixo.className = "tag-baixo";
+            tagBaixo.textContent = "BAIXO";
+            blocoInfo.appendChild(tagBaixo);
+        }
+
+        const blocoSaldo = document.createElement("div");
         const spanSaldo = document.createElement("strong");
+        if (critico) {
+            spanSaldo.className = "saldo-critico";
+        }
         spanSaldo.textContent = `${produto.quantidade_atual} ${produto.unidade}`;
+        blocoSaldo.appendChild(spanSaldo);
+
+        if (parseFloat(produto.estoque_minimo || 0) > 0) {
+            const subMinimo = document.createElement("span");
+            subMinimo.className = "texto-minimo";
+            subMinimo.textContent = `mín: ${produto.estoque_minimo} ${produto.unidade}`;
+            blocoSaldo.appendChild(subMinimo);
+        }
 
         item.appendChild(blocoInfo);
-        item.appendChild(spanSaldo);
+        item.appendChild(blocoSaldo);
         listaProdutos.appendChild(item);
 
         const opcao = document.createElement("option");

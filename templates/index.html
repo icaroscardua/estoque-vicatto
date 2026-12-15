@@ -48,6 +48,11 @@
 
             <!-- TELA 1: OPERAÇÃO, ESTOQUE E HISTÓRICO -->
             <div id="aba-operacao">
+                <!-- ALERTA DE ESTOQUE BAIXO (Aparece só quando houver itens no limite) -->
+                <section id="painel-alertas" class="card-alerta" hidden>
+                    <p id="titulo-alerta" class="titulo-alerta"></p>
+                    <ul id="lista-alertas" class="lista-alertas"></ul>
+                </section>
                 <section class="card-vicatto">
                     <h3>Movimentar Estoque</h3>
                     <label for="produto-movimentacao">Produto</label>
