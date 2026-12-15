@@ -48,7 +48,6 @@ def inicializar_db():
     conn.close()
 
 def criar_usuarios_iniciais():
-    def criar_usuarios_iniciais():
     conn = conectar_db()
     cursor = conn.cursor()
 
@@ -96,18 +95,30 @@ def verificar_login(username, senha):
     else:
         return None
 
-def listar_produtos():
+def listar_produtos(setor="todos"):
     conn = conectar_db()
     cursor = conn.cursor()
 
-    cursor.execute(
-        "SELECT id_produto, nome, categoria, quantidade_atual, estoque_minimo, unidade FROM produtos ORDER BY nome ASC"
-    )
+    if setor and setor != "todos":
+        cursor.execute("""
+            SELECT id_produto, nome, categoria, quantidade_atual, estoque_minimo, unidade
+            FROM produtos
+            WHERE categoria = ?
+            ORDER BY nome ASC
+        """,
+            (setor,),
+        )
+    else:
+        cursor.execute("""
+                SELECT id_produto, nome, categoria, quantidade_atual, estoque_minimo, unidade
+                FROM produtos
+                ORDER BY categoria ASC, nome ASC
+        """)
+
     linhas = cursor.fetchall()
     conn.close()
 
-    return [dict(linha) for linha in linhas]
-
+    return[dict(linha) for linha in linhas]
 
 def cadastrar_produto(nome, categoria, quantidade_atual, unidade, estoque_minimo=0):
     nome_limpo = (nome or "").strip()
@@ -143,11 +154,12 @@ def cadastrar_produto(nome, categoria, quantidade_atual, unidade, estoque_minimo
     return True
 
 
-def registrar_movimentacao(produto_id, usuario_id, tipo, quantidade):
+def registrar_movimentacao(produto_id, usuario_id, tipo, quantidade, setor_usuario="todos"):
     if tipo not in ("entrada", "saida"):
         raise ValueError("Operação inválida")
 
-    if quantidade <= 0:
+    qtd = float(quantidade)
+    if qtd <= 0:
         raise ValueError("Quantidade deve ser um valor positivo")
 
     if not produto_id:
@@ -157,28 +169,28 @@ def registrar_movimentacao(produto_id, usuario_id, tipo, quantidade):
     cursor = conn.cursor()
 
     try:
+        cursor.execute(
+            "SELECT categoria, quantidade_atual FROM produtos WHERE id_produto = ?",
+            (produto_id,),
+        )
+        produto = cursor.fetchone()
+
+        if produto is None:
+            raise ValueError("Produto não encontrado")
+
+        if setor_usuario != "todos" and produto["categoria"] != setor_usuario:
+            raise ValueError("Você só pode movimentar produtos do seu próprio setor")
+
         if tipo == "entrada":
             cursor.execute(
                 "UPDATE produtos SET quantidade_atual = quantidade_atual + ? WHERE id_produto = ?",
-                (quantidade, produto_id),
+                (qtd, produto_id),
             )
         elif tipo == "saida":
-            qtd = float(quantidade)
-            if qtd <= 0:
-                raise ValueError("Quantidade deve ser um valor positivo")
-
-            cursor.execute(
-                "SELECT quantidade_atual FROM produtos WHERE id_produto = ?",
-                (produto_id,),
-            )
-            linha = cursor.fetchone()
-            if linha is None:
-                raise ValueError("Produto não encontrado")
-
-            saldo = float(linha["quantidade_atual"])
+            saldo = float(produto["quantidade_atual"])
             if qtd > saldo:
                 raise ValueError(
-                    f"Estoque insuficiente. Saldo atual: {linha['quantidade_atual']}"
+                    f"Estoque insuficiente. Saldo atual: {produto['quantidade_atual']}"
                 )
 
             cursor.execute(
@@ -186,15 +198,12 @@ def registrar_movimentacao(produto_id, usuario_id, tipo, quantidade):
                 (qtd, produto_id),
             )
 
-        if cursor.rowcount == 0:
-            raise ValueError("Produto não encontrado")
-
         cursor.execute(
             """
             INSERT INTO movimentacoes (id_produto, id_usuario, tipo, quantidade, data_hora)
             VALUES (?, ?, ?, ?, datetime('now', 'localtime'))
             """,
-            (produto_id, usuario_id, tipo, quantidade),
+            (produto_id, usuario_id, tipo, qtd),
         )
         conn.commit()
     except Exception:
@@ -205,28 +214,52 @@ def registrar_movimentacao(produto_id, usuario_id, tipo, quantidade):
 
     return True
 
-def listar_movimentacoes(limite=30):
+def listar_movimentacoes(limite=30, setor="todos"):
     conn = conectar_db()
     cursor = conn.cursor()
 
-    cursor.execute(
-        """
-        SELECT
-            m.id_movimentacao,
-            p.nome AS produto_nome,
-            p.unidade,
-            u.username,
-            m.tipo,
-            m.quantidade,
-            m.data_hora
-        FROM movimentacoes m
-        JOIN produtos p ON m.id_produto = p.id_produto
-        JOIN usuarios u ON m.id_usuario = u.id_usuario
-        ORDER BY m.id_movimentacao DESC
-        LIMIT ?
-        """,
-        (limite,),
-    )
+    if setor and setor != "todos":
+        cursor.execute(
+            """
+            SELECT
+                m.id_movimentacao,
+                p.nome AS produto_nome,
+                p.categoria,
+                p.unidade,
+                u.username,
+                m.tipo,
+                m.quantidade,
+                m.data_hora
+            FROM movimentacoes m
+            JOIN produtos p ON m.id_produto = p.id_produto
+            JOIN usuarios u ON m.id_usuario = u.id_usuario
+            WHERE p.categoria = ?
+            ORDER BY m.id_movimentacao DESC
+            LIMIT ?
+            """,
+            (setor, limite),
+        )
+    else:
+        cursor.execute(
+            """
+            SELECT
+                m.id_movimentacao,
+                p.nome AS produto_nome,
+                p.categoria,
+                p.unidade,
+                u.username,
+                m.tipo,
+                m.quantidade,
+                m.data_hora
+            FROM movimentacoes m
+            JOIN produtos p ON m.id_produto = p.id_produto
+            JOIN usuarios u ON m.id_usuario = u.id_usuario
+            ORDER BY m.id_movimentacao DESC
+            LIMIT ?
+            """,
+            (limite,),
+        )
+
     linhas = cursor.fetchall()
     conn.close()
 
