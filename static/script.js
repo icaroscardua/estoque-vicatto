@@ -47,6 +47,17 @@ const mensagemEdicao = document.getElementById("mensagem-edicao");
 const btnCancelarEdicao = document.getElementById("btn-cancelar-edicao");
 const btnSalvarEdicao = document.getElementById("btn-salvar-edicao");
 
+const modalCorrecao = document.getElementById("modal-correcao");
+const corrIdMov = document.getElementById("corr-id-mov");
+const corrResumo = document.getElementById("corr-resumo");
+const corrNovaQtd = document.getElementById("corr-nova-qtd");
+const blocoAutGerente = document.getElementById("bloco-aut-gerente");
+const corrGerenteUser = document.getElementById("corr-gerente-user");
+const corrGerenteSenha = document.getElementById("corr-gerente-senha");
+const mensagemCorrecao = document.getElementById("mensagem-correcao");
+const btnCancelarCorrecao = document.getElementById("btn-cancelar-correcao");
+const btnSalvarCorrecao = document.getElementById("btn-salvar-correcao");
+
 let usuarioAtual = null;
 let todosProdutos = [];
 
@@ -300,7 +311,21 @@ async function carregarMovimentacoes() {
         blocoTexto.appendChild(textoPrincipal);
         blocoTexto.appendChild(detalhe);
 
+        if (mov.observacao) {
+            const nota = document.createElement("span");
+            nota.className = "nota-auditoria";
+            nota.textContent = `✎ ${mov.observacao}`;
+            blocoTexto.appendChild(nota);
+        }
+
+        const btnCorrigir = document.createElement("button");
+        btnCorrigir.type = "button";
+        btnCorrigir.className = "btn-acao-mini";
+        btnCorrigir.textContent = "Corrigir";
+        btnCorrigir.addEventListener("click", () => abrirModalCorrecao(mov));
+
         item.appendChild(blocoTexto);
+        item.appendChild(btnCorrigir);
         listaMovimentacoes.appendChild(item);
     }
 }
@@ -546,4 +571,82 @@ async function confirmarExclusaoProduto(produto) {
     } catch (err) {
         alert("Erro de conexão ao excluir mercadoria.");
     }
+}
+
+function abrirModalCorrecao(mov) {
+    if (!modalCorrecao) return;
+
+    const ehGerente = usuarioAtual && usuarioAtual.perfil === "gerente";
+    const tipoLabel = mov.tipo === "entrada" ? "ENTRADA" : "SAÍDA";
+
+    corrIdMov.value = mov.id_movimentacao;
+    corrResumo.textContent = `${tipoLabel} • ${mov.produto_nome} (registrado: ${mov.quantidade} ${mov.unidade})`;
+    corrNovaQtd.value = mov.quantidade;
+    corrGerenteUser.value = "";
+    corrGerenteSenha.value = "";
+    mensagemCorrecao.textContent = "";
+
+    // Se quem está logado é da equipe, exige login e senha de um gerente
+    blocoAutGerente.hidden = ehGerente;
+    modalCorrecao.hidden = false;
+}
+
+function fecharModalCorrecao() {
+    if (modalCorrecao) {
+        modalCorrecao.hidden = true;
+    }
+}
+
+if (btnCancelarCorrecao) {
+    btnCancelarCorrecao.addEventListener("click", fecharModalCorrecao);
+}
+
+if (btnSalvarCorrecao) {
+    btnSalvarCorrecao.addEventListener("click", async () => {
+        const idMov = corrIdMov.value;
+        const novaQtd = parseFloat(corrNovaQtd.value);
+        const ehGerente = usuarioAtual && usuarioAtual.perfil === "gerente";
+
+        mensagemCorrecao.textContent = "";
+
+        if (isNaN(novaQtd) || novaQtd < 0) {
+            mensagemCorrecao.textContent = "Informe uma quantidade válida (0 ou maior).";
+            return;
+        }
+
+        const payload = { nova_quantidade: novaQtd };
+
+        if (!ehGerente) {
+            const gUser = corrGerenteUser.value.trim();
+            const gSenha = corrGerenteSenha.value;
+
+            if (!gUser || !gSenha) {
+                mensagemCorrecao.textContent = "Peça ao gerente para preencher usuário e senha.";
+                return;
+            }
+
+            payload.gerente_username = gUser;
+            payload.gerente_senha = gSenha;
+        }
+
+        try {
+            const resposta = await fetch(`/api/movimentacoes/${idMov}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await resposta.json();
+
+            if (resposta.ok && data.ok) {
+                fecharModalCorrecao();
+                await carregarProdutos();
+                await carregarMovimentacoes();
+            } else {
+                mensagemCorrecao.textContent = data.erro || "Não foi possível corrigir a movimentação.";
+            }
+        } catch (err) {
+            mensagemCorrecao.textContent = "Erro de conexão ao corrigir movimentação.";
+        }
+    });
 }

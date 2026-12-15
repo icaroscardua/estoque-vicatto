@@ -146,7 +146,6 @@
                 </section>
             </div>
         </section>
-    </main>
 
     <!-- MODAL DE EDIÇÃO DE MERCADORIA (Exclusivo Gerentes) -->
         <div id="modal-edicao" class="modal-fundo" hidden>
@@ -191,7 +190,37 @@
                 </div>
             </section>
         </div>
-    
+        <!-- MODAL DE CORREÇÃO DE MOVIMENTAÇÃO -->
+        <div id="modal-correcao" class="modal-fundo" hidden>
+            <section class="modal-card card-vicatto">
+                <h3>Corrigir Movimentação</h3>
+                <input type="hidden" id="corr-id-mov">
+
+                <p id="corr-resumo" class="resumo-correcao"></p>
+
+                <label for="corr-nova-qtd">Quantidade correta (digite 0 para cancelar o registro)</label>
+                <input type="number" id="corr-nova-qtd" step="any" min="0" placeholder="Ex.: 5">
+
+                <!-- Pedimos credenciais de gerente apenas quando quem está logado é da Equipe -->
+                <div id="bloco-aut-gerente" class="bloco-autorizacao">
+                    <p class="titulo-autorizacao">Autorização do Gerente</p>
+
+                    <label for="corr-gerente-user">Usuário do gerente</label>
+                    <input type="text" id="corr-gerente-user" placeholder="Ex.: kaio ou paula" autocomplete="off">
+
+                    <label for="corr-gerente-senha">Senha do gerente</label>
+                    <input type="password" id="corr-gerente-senha" placeholder="Senha do gerente">
+                </div>
+
+                <p id="mensagem-correcao" class="mensagem-feedback" aria-live="polite"></p>
+
+                <div class="linha-dupla">
+                    <button type="button" id="btn-cancelar-correcao" class="btn-secundario">Cancelar</button>
+                    <button type="button" id="btn-salvar-correcao" class="btn-primario">Confirmar</button>
+                </div>
+            </section>
+        </div>
+    </main>
     <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 </html>

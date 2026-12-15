@@ -497,3 +497,39 @@ body.tema-vicatto button {
     margin-bottom: 0;
     border-color: rgba(214, 185, 140, 0.32);
 }
+
+/* CORREÇÃO DE MOVIMENTAÇÃO E AUDITORIA */
+.nota-auditoria {
+    display: block;
+    font-size: 11px;
+    color: #e6c280;
+    margin-top: 3px;
+    font-style: italic;
+}
+
+.resumo-correcao {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background-color: #0f0b0c;
+    border: 1px solid rgba(214, 185, 140, 0.22);
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+    color: #f5ebd6;
+}
+
+.bloco-autorizacao {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed rgba(245, 235, 214, 0.2);
+}
+
+.titulo-autorizacao {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #d6b98c;
+}
