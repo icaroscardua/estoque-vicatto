@@ -148,6 +148,50 @@
         </section>
     </main>
 
+    <!-- MODAL DE EDIÇÃO DE MERCADORIA (Exclusivo Gerentes) -->
+        <div id="modal-edicao" class="modal-fundo" hidden>
+            <section class="modal-card card-vicatto">
+                <h3>Editar Mercadoria</h3>
+                <input type="hidden" id="edit-id-produto">
+
+                <label for="edit-nome">Nome da mercadoria</label>
+                <input type="text" id="edit-nome">
+
+                <div class="linha-dupla">
+                    <div>
+                        <label for="edit-categoria">Setor / Categoria</label>
+                        <select id="edit-categoria">
+                            <option value="cozinha">Cozinha</option>
+                            <option value="bar">Bar</option>
+                            <option value="salao">Salão</option>
+                            <option value="geral">Geral (Uso Comum)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="edit-unidade">Unidade</label>
+                        <select id="edit-unidade">
+                            <option value="kg">kg</option>
+                            <option value="un">un</option>
+                            <option value="pct">pct</option>
+                            <option value="L">L</option>
+                            <option value="cx">cx</option>
+                        </select>
+                    </div>
+                </div>
+
+                <label for="edit-estoque-minimo">Estoque Mínimo</label>
+                <input type="number" id="edit-estoque-minimo" step="any" min="0" placeholder="0">
+
+                <p id="mensagem-edicao" class="mensagem-feedback" aria-live="polite"></p>
+
+                <div class="linha-dupla">
+                    <button type="button" id="btn-cancelar-edicao" class="btn-secundario">Cancelar</button>
+                    <button type="button" id="btn-salvar-edicao" class="btn-primario">Salvar</button>
+                </div>
+            </section>
+        </div>
+    
     <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 </html>

@@ -37,6 +37,16 @@ const painelAlertas = document.getElementById("painel-alertas");
 const tituloAlerta = document.getElementById("titulo-alerta");
 const listaAlertas = document.getElementById("lista-alertas");
 
+const modalEdicao = document.getElementById("modal-edicao");
+const editIdProduto = document.getElementById("edit-id-produto");
+const editNome = document.getElementById("edit-nome");
+const editCategoria = document.getElementById("edit-categoria");
+const editUnidade = document.getElementById("edit-unidade");
+const editEstoqueMinimo = document.getElementById("edit-estoque-minimo");
+const mensagemEdicao = document.getElementById("mensagem-edicao");
+const btnCancelarEdicao = document.getElementById("btn-cancelar-edicao");
+const btnSalvarEdicao = document.getElementById("btn-salvar-edicao");
+
 let usuarioAtual = null;
 let todosProdutos = [];
 
@@ -188,6 +198,29 @@ function renderizarProdutos() {
             tagBaixo.textContent = "BAIXO";
             blocoInfo.appendChild(tagBaixo);
         }
+
+        // ---> AQUI ENTRAM OS BOTÕES DE EDITAR E EXCLUIR (SÓ PARA GERENTES) <---
+        if (ehGerente) {
+            const barraAcoes = document.createElement("div");
+            barraAcoes.className = "acoes-item";
+
+            const btnEditar = document.createElement("button");
+            btnEditar.type = "button";
+            btnEditar.className = "btn-acao-mini";
+            btnEditar.textContent = "Editar";
+            btnEditar.addEventListener("click", () => abrirModalEdicao(produto));
+
+            const btnExcluir = document.createElement("button");
+            btnExcluir.type = "button";
+            btnExcluir.className = "btn-acao-mini btn-acao-excluir";
+            btnExcluir.textContent = "Excluir";
+            btnExcluir.addEventListener("click", () => confirmarExclusaoProduto(produto));
+
+            barraAcoes.appendChild(btnEditar);
+            barraAcoes.appendChild(btnExcluir);
+            blocoInfo.appendChild(barraAcoes);
+        }
+        // ---> FIM DO BLOCO DOS BOTÕES <---
 
         const blocoSaldo = document.createElement("div");
         const spanSaldo = document.createElement("strong");
@@ -427,3 +460,90 @@ btnRegistrarMov.addEventListener("click", async () => {
         mensagemMov.textContent = "Erro de conexão ao registrar movimentação.";
     }
 });
+
+function abrirModalEdicao(produto) {
+    if (!modalEdicao) return;
+
+    editIdProduto.value = produto.id_produto;
+    editNome.value = produto.nome;
+    editCategoria.value = produto.categoria;
+    editUnidade.value = produto.unidade;
+    editEstoqueMinimo.value = produto.estoque_minimo || 0;
+    mensagemEdicao.textContent = "";
+    modalEdicao.hidden = false;
+}
+
+function fecharModalEdicao() {
+    if (modalEdicao) {
+        modalEdicao.hidden = true;
+    }
+}
+
+if (btnCancelarEdicao) {
+    btnCancelarEdicao.addEventListener("click", fecharModalEdicao);
+}
+
+if (btnSalvarEdicao) {
+    btnSalvarEdicao.addEventListener("click", async () => {
+        const id = editIdProduto.value;
+        const nome = editNome.value.trim();
+        const categoria = editCategoria.value;
+        const unidade = editUnidade.value;
+        const estoqueMinimo = editEstoqueMinimo.value === "" ? 0 : parseFloat(editEstoqueMinimo.value);
+
+        mensagemEdicao.textContent = "";
+
+        if (!nome) {
+            mensagemEdicao.textContent = "O nome da mercadoria não pode ficar vazio.";
+            return;
+        }
+
+        try {
+            const resposta = await fetch(`/api/produtos/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    nome: nome,
+                    categoria: categoria,
+                    unidade: unidade,
+                    estoque_minimo: isNaN(estoqueMinimo) ? 0 : estoqueMinimo
+                })
+            });
+
+            const data = await resposta.json();
+
+            if (resposta.ok && data.ok) {
+                fecharModalEdicao();
+                await carregarProdutos();
+                await carregarMovimentacoes();
+            } else {
+                mensagemEdicao.textContent = data.erro || "Erro ao salvar alterações.";
+            }
+        } catch (err) {
+            mensagemEdicao.textContent = "Erro de conexão ao editar mercadoria.";
+        }
+    });
+}
+
+async function confirmarExclusaoProduto(produto) {
+    const confirmar = window.confirm(
+        `Deseja realmente excluir "${produto.nome}" do estoque ativo?\n(O histórico antigo de movimentações será preservado.)`
+    );
+
+    if (!confirmar) return;
+
+    try {
+        const resposta = await fetch(`/api/produtos/${produto.id_produto}`, {
+            method: "DELETE"
+        });
+        const data = await resposta.json();
+
+        if (resposta.ok && data.ok) {
+            await carregarProdutos();
+        } else {
+            alert(data.erro || "Não foi possível excluir a mercadoria.");
+        }
+    } catch (err) {
+        alert("Erro de conexão ao excluir mercadoria.");
+    }
+}

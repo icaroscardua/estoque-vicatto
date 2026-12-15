@@ -449,3 +449,51 @@ body.tema-vicatto button {
     color: #b0a093;
     text-align: right;
 }
+
+/* BOTÕES DE EDITAR / EXCLUIR NA LISTA E MODAL */
+.acoes-item {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.btn-acao-mini {
+    padding: 4px 8px;
+    font-size: 11px;
+    border-radius: 5px;
+    border: 1px solid rgba(245, 235, 214, 0.22);
+    background-color: #23181b;
+    color: #e6d7be;
+    cursor: pointer;
+}
+
+.btn-acao-mini:hover {
+    background-color: #342429;
+}
+
+.btn-acao-excluir {
+    border-color: rgba(255, 138, 128, 0.35);
+    color: #ff8a80;
+}
+
+.btn-acao-excluir:hover {
+    background-color: rgba(198, 40, 40, 0.25);
+}
+
+.modal-fundo {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.78);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 1000;
+}
+
+.modal-card {
+    width: 100%;
+    max-width: 400px;
+    margin-bottom: 0;
+    border-color: rgba(214, 185, 140, 0.32);
+}
