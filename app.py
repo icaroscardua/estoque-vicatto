@@ -3,12 +3,14 @@ from database import (
     inicializar_db,
     criar_usuarios_iniciais,
     verificar_login,
+    autenticar_gerente,
     listar_produtos,
     cadastrar_produto,
     editar_produto,
     excluir_produto,
     registrar_movimentacao,
     listar_movimentacoes,
+    corrigir_movimentacao,
 )
 
 app = Flask(__name__)
@@ -180,6 +182,48 @@ def movimentacoes():
         historico = listar_movimentacoes(setor=setor)
         return jsonify(historico), 200
 
+@app.route("/api/movimentacoes/<int:mov_id>", methods=["PUT"])
+def rota_corrigir_movimentacao(mov_id):
+    usuario_id = session.get("id_usuario")
+    if not usuario_id:
+        return jsonify({"ok": False, "erro": "Não autenticado"}), 401
 
+    perfil = session.get("perfil")
+    setor = session.get("setor", "todos")
+    dados = request.get_json() or {}
+
+    try:
+        nova_quantidade = float(dados.get("nova_quantidade"))
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "erro": "Informe uma quantidade numérica válida."}), 400
+
+    # Se já está logado como gerente, aprova direto; se for equipe, exige credenciais de um gerente
+    if perfil == "gerente":
+        gerente_autorizador = session.get("username", "gerente")
+    else:
+        gerente_user = dados.get("gerente_username", "")
+        gerente_senha = dados.get("gerente_senha", "")
+        gerente = autenticar_gerente(gerente_user, gerente_senha)
+
+        if not gerente:
+            return jsonify({
+                "ok": False,
+                "erro": "Autorização negada: usuário ou senha de gerente inválidos."
+            }), 403
+
+        gerente_autorizador = gerente["username"]
+
+    try:
+        corrigir_movimentacao(
+            movimentacao_id=mov_id,
+            nova_quantidade=nova_quantidade,
+            gerente_username=gerente_autorizador,
+            setor_solicitante=setor,
+        )
+    except ValueError as e:
+        return jsonify({"ok": False, "erro": str(e)}), 400
+
+    return jsonify({"ok": True}), 200
+    
 if __name__ == "__main__":
     app.run(debug=True)

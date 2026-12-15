@@ -44,6 +44,11 @@ def inicializar_db():
             data_hora TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    # Migração automática para guardar o rastro de correções no histórico
+    try:
+        cursor.execute("ALTER TABLE movimentacoes ADD COLUMN observacao TEXT DEFAULT ''")
+    except sqlite3.OperationalError:
+        pass
 
     conn.commit()
     conn.close()
@@ -323,7 +328,8 @@ def listar_movimentacoes(limite=30, setor="todos"):
                 u.username,
                 m.tipo,
                 m.quantidade,
-                m.data_hora
+                m.data_hora,
+                m.observacao
             FROM movimentacoes m
             JOIN produtos p ON m.id_produto = p.id_produto
             JOIN usuarios u ON m.id_usuario = u.id_usuario
@@ -344,7 +350,8 @@ def listar_movimentacoes(limite=30, setor="todos"):
                 u.username,
                 m.tipo,
                 m.quantidade,
-                m.data_hora
+                m.data_hora,
+                m.observacao
             FROM movimentacoes m
             JOIN produtos p ON m.id_produto = p.id_produto
             JOIN usuarios u ON m.id_usuario = u.id_usuario
@@ -363,3 +370,88 @@ if __name__ == '__main__':
     inicializar_db()
     criar_usuarios_iniciais()
     print("O banco de dados está sendo inicializado!")
+
+def autenticar_gerente(username, senha):
+    dados = verificar_login(username, senha)
+    if dados and dados["perfil"] == "gerente":
+        return dados
+    return None
+
+
+def corrigir_movimentacao(movimentacao_id, nova_quantidade, gerente_username, setor_solicitante="todos"):
+    nova_qtd = float(nova_quantidade)
+    if nova_qtd < 0:
+        raise ValueError("A nova quantidade não pode ser negativa")
+
+    conn = conectar_db()
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute(
+            """
+            SELECT m.id_movimentacao, m.id_produto, m.tipo, m.quantidade,
+                   p.quantidade_atual, p.categoria, p.unidade
+            FROM movimentacoes m
+            JOIN produtos p ON m.id_produto = p.id_produto
+            WHERE m.id_movimentacao = ?
+            """,
+            (movimentacao_id,),
+        )
+        mov = cursor.fetchone()
+
+        if mov is None:
+            raise ValueError("Movimentação não encontrada")
+
+        if setor_solicitante != "todos" and mov["categoria"] not in (setor_solicitante, "geral"):
+            raise ValueError("Você só pode solicitar correção de itens do seu setor ou gerais")
+
+        qtd_antiga = float(mov["quantidade"])
+        if nova_qtd == qtd_antiga:
+            raise ValueError("A nova quantidade é igual à quantidade atual do registro")
+
+        saldo_atual = float(mov["quantidade_atual"])
+
+        # Calcula como ficará o estoque desfazendo o valor antigo e aplicando o novo
+        if mov["tipo"] == "entrada":
+            novo_saldo = saldo_atual - qtd_antiga + nova_qtd
+        else:  # saida
+            novo_saldo = saldo_atual + qtd_antiga - nova_qtd
+
+        if novo_saldo < 0:
+            raise ValueError(
+                f"Correção inválida: deixaria o estoque negativo (saldo atual: {saldo_atual} {mov['unidade']})"
+            )
+
+        # Atualiza o saldo real do produto
+        cursor.execute(
+            "UPDATE produtos SET quantidade_atual = ? WHERE id_produto = ?",
+            (novo_saldo, mov["id_produto"]),
+        )
+
+        nome_gerente = gerente_username.capitalize()
+
+        # Se nova_qtd == 0, estorna (remove) o lançamento errado; senão atualiza e anota a auditoria
+        if nova_qtd == 0:
+            cursor.execute(
+                "DELETE FROM movimentacoes WHERE id_movimentacao = ?",
+                (movimentacao_id,),
+            )
+        else:
+            nota = f"Corrigido de {qtd_antiga:g} para {nova_qtd:g} (aut. {nome_gerente})"
+            cursor.execute(
+                """
+                UPDATE movimentacoes
+                SET quantidade = ?, observacao = ?
+                WHERE id_movimentacao = ?
+                """,
+                (nova_qtd, nota, movimentacao_id),
+            )
+
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+    return True
