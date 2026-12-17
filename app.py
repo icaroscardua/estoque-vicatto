@@ -14,6 +14,8 @@ from database import (
     listar_movimentacoes,
     corrigir_movimentacao,
     alterar_senha_usuario,
+    listar_alertas_vencimento,
+    dispensar_pedido_retirada,
 )
 
 carregar_env()
@@ -52,6 +54,7 @@ def logout():
     session.clear()
     return jsonify({"ok": True}), 200
 
+
 @app.route("/api/usuario/senha", methods=["PUT"])
 def rota_alterar_senha():
     usuario_id = session.get("id_usuario")
@@ -72,6 +75,7 @@ def rota_alterar_senha():
         return jsonify({"ok": False, "erro": str(e)}), 400
 
     return jsonify({"ok": True}), 200
+
 
 @app.route("/api/produtos", methods=["GET", "POST"])
 def produtos():
@@ -98,6 +102,8 @@ def produtos():
         nome = dados.get("nome", "")
         categoria = dados.get("categoria", "")
         unidade = dados.get("unidade", "un")
+        perecivel = bool(dados.get("perecivel", False))
+        data_validade = dados.get("data_validade")
 
         try:
             quantidade_atual = float(dados.get("quantidade_atual", 0))
@@ -112,6 +118,8 @@ def produtos():
                 quantidade_atual=quantidade_atual,
                 unidade=unidade,
                 estoque_minimo=estoque_minimo,
+                perecivel=perecivel,
+                data_validade=data_validade,
             )
         except ValueError as e:
             return jsonify({"ok": False, "erro": str(e)}), 400
@@ -120,6 +128,7 @@ def produtos():
             return jsonify({"ok": False, "erro": "Produto já cadastrado."}), 400
 
         return jsonify({"ok": True}), 201
+
 
 @app.route("/api/produtos/<int:produto_id>", methods=["PUT", "DELETE"])
 def gerenciar_produto_id(produto_id):
@@ -165,6 +174,7 @@ def gerenciar_produto_id(produto_id):
 
         return jsonify({"ok": True}), 200
 
+
 @app.route("/api/movimentacoes", methods=["GET", "POST"])
 def movimentacoes():
     usuario_id = session.get("id_usuario")
@@ -178,6 +188,7 @@ def movimentacoes():
         dados = request.get_json() or {}
         produto_id = dados.get("produto_id")
         tipo = dados.get("tipo")
+        data_validade = dados.get("data_validade")
 
         if tipo == "entrada" and perfil != "gerente":
             return jsonify({
@@ -197,6 +208,7 @@ def movimentacoes():
                 tipo=tipo,
                 quantidade=quantidade,
                 setor_usuario=setor,
+                data_validade=data_validade,
             )
         except ValueError as e:
             return jsonify({"ok": False, "erro": str(e)}), 400
@@ -204,8 +216,26 @@ def movimentacoes():
         return jsonify({"ok": True}), 201
 
     if request.method == "GET":
-        historico = listar_movimentacoes(setor=setor)
+        setor_filtro = request.args.get("setor", "").strip().lower()
+        if perfil == "gerente":
+            setor_consulta = setor_filtro if setor_filtro else "todos"
+        else:
+            setor_consulta = setor
+
+        usuario_filtro = request.args.get("usuario", "").strip() or None
+        data_inicio = request.args.get("data_inicio", "").strip() or None
+        data_fim = request.args.get("data_fim", "").strip() or None
+        limite = request.args.get("limite", 50, type=int)
+
+        historico = listar_movimentacoes(
+            usuario=usuario_filtro,
+            data_inicio=data_inicio,
+            data_fim=data_fim,
+            limite=limite,
+            setor=setor_consulta,
+        )
         return jsonify(historico), 200
+
 
 @app.route("/api/movimentacoes/<int:mov_id>", methods=["PUT"])
 def rota_corrigir_movimentacao(mov_id):
@@ -249,6 +279,29 @@ def rota_corrigir_movimentacao(mov_id):
         return jsonify({"ok": False, "erro": str(e)}), 400
 
     return jsonify({"ok": True}), 200
-    
+
+
+@app.route("/api/alertas-vencimento", methods=["GET"])
+def rota_alertas_vencimento():
+    if not session.get("id_usuario"):
+        return jsonify({"ok": False, "erro": "Não autenticado"}), 401
+
+    perfil = session.get("perfil")
+    setor_usuario = session.get("setor", "todos")
+    setor_consulta = "todos" if perfil == "gerente" else setor_usuario
+
+    alertas = listar_alertas_vencimento(setor=setor_consulta)
+    return jsonify({"ok": True, **alertas}), 200
+
+
+@app.route("/api/alertas-vencimento/retirada/<int:id_lote>/dispensar", methods=["PUT", "POST"])
+def rota_dispensar_retirada(id_lote):
+    if not session.get("id_usuario"):
+        return jsonify({"ok": False, "erro": "Não autenticado"}), 401
+
+    dispensar_pedido_retirada(id_lote)
+    return jsonify({"ok": True}), 200
+
+
 if __name__ == "__main__":
     app.run(debug=True)

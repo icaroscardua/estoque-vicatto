@@ -393,14 +393,57 @@ def registrar_movimentacao(
     finally:
         conn.close()
 
-def listar_movimentacoes(limite=30, setor="todos"):
+def _iso_para_br(data_iso):
+    if not data_iso:
+        return None
+    try:
+        dt = datetime.date.fromisoformat(data_iso.strip())
+        return dt.strftime("%d/%m/%Y")
+    except ValueError:
+        return None
+
+
+def listar_movimentacoes(
+    usuario=None,
+    data_inicio=None,
+    data_fim=None,
+    limite=30,
+    setor="todos",
+):
     processar_vencimentos()
     conn = conectar_db()
     cursor = conn.cursor()
 
-    if setor and setor != "todos":
-        cursor.execute(
-            """
+    try:
+        condicoes = []
+        params = []
+
+        if setor and setor != "todos":
+            condicoes.append("p.categoria IN (?, 'geral')")
+            params.append(setor.strip().lower())
+
+        if usuario and str(usuario).strip() and str(usuario).strip().lower() != "todos":
+            condicoes.append("LOWER(u.username) = LOWER(?)")
+            params.append(str(usuario).strip())
+
+        # Converte DD/MM/YYYY HH:MM em YYYY-MM-DD para filtrar intervalos com precisão
+        data_iso_sql = (
+            "(substr(m.data_hora, 7, 4) || '-' || "
+            "substr(m.data_hora, 4, 2) || '-' || "
+            "substr(m.data_hora, 1, 2))"
+        )
+
+        if data_inicio and _data_iso_valida(data_inicio):
+            condicoes.append(f"{data_iso_sql} >= ?")
+            params.append(data_inicio.strip())
+
+        if data_fim and _data_iso_valida(data_fim):
+            condicoes.append(f"{data_iso_sql} <= ?")
+            params.append(data_fim.strip())
+
+        where_sql = f"WHERE {' AND '.join(condicoes)}" if condicoes else ""
+
+        sql = f"""
             SELECT
                 m.id_movimentacao,
                 p.nome AS produto_nome,
@@ -414,38 +457,31 @@ def listar_movimentacoes(limite=30, setor="todos"):
             FROM movimentacoes m
             JOIN produtos p ON m.id_produto = p.id_produto
             JOIN usuarios u ON m.id_usuario = u.id_usuario
-            WHERE p.categoria IN (?, 'geral')
+            {where_sql}
             ORDER BY m.id_movimentacao DESC
             LIMIT ?
-            """,
-            (setor, limite),
-        )
-    else:
-        cursor.execute(
-            """
-            SELECT
-                m.id_movimentacao,
-                p.nome AS produto_nome,
-                p.categoria,
-                p.unidade,
-                u.username,
-                m.tipo,
-                m.quantidade,
-                m.data_hora,
-                m.observacao
-            FROM movimentacoes m
-            JOIN produtos p ON m.id_produto = p.id_produto
-            JOIN usuarios u ON m.id_usuario = u.id_usuario
-            ORDER BY m.id_movimentacao DESC
-            LIMIT ?
-            """,
-            (limite,),
-        )
+        """
+        params.append(int(limite or 30))
 
-    linhas = cursor.fetchall()
-    conn.close()
+        cursor.execute(sql, params)
+        rows = cursor.fetchall()
 
-    return [dict(linha) for linha in linhas]
+        return [
+            {
+                "id_movimentacao": r["id_movimentacao"],
+                "produto_nome": r["produto_nome"],
+                "categoria": r["categoria"],
+                "unidade": r["unidade"],
+                "username": r["username"],
+                "tipo": r["tipo"],
+                "quantidade": r["quantidade"],
+                "data_hora": r["data_hora"],
+                "observacao": r["observacao"] or "",
+            }
+            for r in rows
+        ]
+    finally:
+        conn.close()
 
 if __name__ == '__main__':
     inicializar_db()
