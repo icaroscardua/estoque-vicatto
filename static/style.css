@@ -16,6 +16,7 @@ body.tema-vicatto {
     display: flex;
     justify-content: center;
     align-items: flex-start;
+    overflow-x: hidden;
 }
 
 body.tema-vicatto input,
@@ -27,6 +28,7 @@ body.tema-vicatto button {
 .container {
     width: 100%;
     max-width: 440px;
+    min-width: 0;
 }
 
 /* TELA DE LOGIN */
@@ -93,6 +95,8 @@ body.tema-vicatto button {
 .card-vicatto input,
 .card-vicatto select {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     padding: 12px 14px;
     margin-top: 6px;
     border-radius: 8px;
@@ -100,6 +104,13 @@ body.tema-vicatto button {
     background-color: #0f0b0c;
     color: #f5ebd6;
     font-size: 16px;
+}
+
+.card-vicatto input[type="date"],
+.card-vicatto input[type="month"] {
+    display: block;
+    -webkit-appearance: none;
+    appearance: none;
 }
 
 .login-card input::placeholder,
@@ -160,9 +171,14 @@ body.tema-vicatto button {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     background: linear-gradient(135deg, #4b0b16 0%, #1c1215 100%);
     border-color: rgba(214, 185, 140, 0.28);
+}
+
+.topo-painel > div:first-child {
+    min-width: 0;
+    flex: 1 1 auto;
 }
 
 .topo-sub {
@@ -175,15 +191,19 @@ body.tema-vicatto button {
 
 .topo-titulo {
     margin: 0;
-    font-size: 20px;
+    font-size: 18px;
+    line-height: 1.15;
     font-weight: normal;
     color: #f5ebd6;
+    word-break: break-word;
 }
 
 .topo-acoes {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    min-width: 0;
+    flex-shrink: 0;
 }
 
 .badge-perfil {
@@ -192,7 +212,7 @@ body.tema-vicatto button {
     font-weight: bold;
     text-transform: uppercase;
     letter-spacing: 0.8px;
-    padding: 5px 10px;
+    padding: 5px 8px;
     border-radius: 999px;
     background-color: rgba(245, 235, 214, 0.12);
     color: #f5ebd6;
@@ -200,32 +220,17 @@ body.tema-vicatto button {
 }
 
 .btn-sair {
-    padding: 5px 10px;
+    padding: 5px 8px;
     border-radius: 6px;
     border: 1px solid rgba(245, 235, 214, 0.3);
     background: transparent;
     color: #f5ebd6;
-    font-size: 12px;
+    font-size: 11px;
     cursor: pointer;
 }
 
 .btn-sair:hover {
     background-color: rgba(245, 235, 214, 0.1);
-}
-
-.card-vicatto h3 {
-    margin: 0 0 10px;
-    font-size: 18px;
-    font-weight: normal;
-    color: #f5ebd6;
-    border-bottom: 1px solid rgba(245, 235, 214, 0.12);
-    padding-bottom: 8px;
-}
-
-.linha-dupla {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
 }
 
 .btn-primario,
@@ -259,6 +264,118 @@ body.tema-vicatto button {
     background-color: #342429;
 }
 
+/* BOTÃO HAMBÚRGUER NO TOPO (DEPOIS DE .btn-secundario PARA MANTER TAMANHO COMPACTO) */
+.topo-acoes .btn-hamburguer,
+.btn-hamburguer {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    margin-top: 0;
+    font-size: 16px;
+    line-height: 1;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+/* GAVETA LATERAL RETRÁTIL */
+.backdrop-gaveta {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.65);
+    z-index: 900;
+}
+
+.gaveta-lateral {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 265px;
+    max-width: 85vw;
+    height: 100vh;
+    background-color: #161113;
+    border-right: 1px solid rgba(214, 185, 140, 0.28);
+    padding: 18px 16px;
+    z-index: 950;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 12px 0 32px rgba(0, 0, 0, 0.65);
+}
+
+.gaveta-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(245, 235, 214, 0.14);
+    font-family: Arial, sans-serif;
+    font-size: 15px;
+    color: #f5ebd6;
+}
+
+.gaveta-topo .btn-secundario {
+    width: auto;
+    margin-top: 0;
+    padding: 4px 10px;
+    font-size: 16px;
+    line-height: 1.1;
+}
+
+.gaveta-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.gaveta-item {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid rgba(245, 235, 214, 0.12);
+    border-radius: 8px;
+    background-color: #20171a;
+    color: #d6c5ae;
+    font-size: 14px;
+    font-weight: bold;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.gaveta-item:hover {
+    background-color: #2e2024;
+    color: #f5ebd6;
+}
+
+.gaveta-item.ativa {
+    background-color: #6b1020;
+    color: #f5ebd6;
+    border-color: rgba(214, 185, 140, 0.35);
+}
+
+.card-vicatto h3 {
+    margin: 0 0 10px;
+    font-size: 18px;
+    font-weight: normal;
+    color: #f5ebd6;
+    border-bottom: 1px solid rgba(245, 235, 214, 0.12);
+    padding-bottom: 8px;
+}
+
+.linha-dupla {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.linha-dupla > div,
+.filtros-movimentacoes > div,
+.exportacao-pdf > div {
+    min-width: 0;
+}
+
 .lista-vicatto {
     list-style: none;
     padding: 0;
@@ -287,13 +404,85 @@ body.tema-vicatto button {
     font-style: italic;
 }
 
+.tag-setor {
+    display: inline-block;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+    vertical-align: middle;
+    background-color: rgba(214, 185, 140, 0.14);
+    color: #d6b98c;
+    border: 1px solid rgba(214, 185, 140, 0.28);
+}
+
+.tag-baixo {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 0.6px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+    vertical-align: middle;
+    background-color: rgba(211, 47, 47, 0.3);
+    color: #ff8a80;
+    border: 1px solid rgba(255, 138, 128, 0.45);
+}
+
+.saldo-critico {
+    color: #ff8a80;
+}
+
+.texto-minimo {
+    display: block;
+    font-size: 11px;
+    font-weight: normal;
+    color: #b0a093;
+    text-align: right;
+    margin-top: 2px;
+}
+
+.acoes-item {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.btn-acao-mini {
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: bold;
+    border-radius: 5px;
+    border: 1px solid rgba(245, 235, 214, 0.24);
+    background-color: #23181b;
+    color: #f5ebd6;
+    cursor: pointer;
+}
+
+.btn-acao-mini:hover {
+    background-color: #342429;
+}
+
+.btn-acao-excluir {
+    border-color: rgba(255, 138, 128, 0.38);
+    color: #ff8a80;
+}
+
+.btn-acao-excluir:hover {
+    background-color: rgba(198, 40, 40, 0.25);
+}
+
 .tag-mov {
     display: inline-block;
     font-size: 11px;
     font-weight: bold;
     padding: 2px 7px;
     border-radius: 4px;
-    margin-right: 6px;
+    margin-right: 8px;
+    vertical-align: middle;
 }
 
 .tag-entrada {
@@ -312,303 +501,29 @@ body.tema-vicatto button {
     display: block;
     font-size: 12px;
     color: #b0a093;
-    margin-top: 2px;
+    margin-top: 4px;
 }
 
-.mensagem-feedback {
-    min-height: 18px;
-    margin: 10px 0 0;
-    font-family: Arial, sans-serif;
-    font-size: 14px;
-    color: #e6c280;
-}
-
-/* NAVEGAÇÃO POR ABAS (TELAS SEPARADAS) */
-.menu-abas {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-bottom: 14px;
-    background-color: #161113;
-    padding: 6px;
-    border-radius: 12px;
-    border: 1px solid rgba(245, 235, 214, 0.14);
-}
-
-.aba-btn {
-    padding: 10px 12px;
-    border: none;
-    border-radius: 8px;
-    background: transparent;
-    color: #b0a093;
-    font-size: 14px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: background-color 0.2s, color 0.2s;
-}
-
-.aba-btn.ativa {
-    background-color: #6b1020;
-    color: #f5ebd6;
-}
-
-.cabecalho-secao {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    border-bottom: 1px solid rgba(245, 235, 214, 0.12);
-    padding-bottom: 8px;
-    margin-bottom: 10px;
-}
-
-.cabecalho-secao h3 {
-    margin: 0 !important;
-    border-bottom: none !important;
-    padding-bottom: 0 !important;
-}
-
-.select-filtro {
-    width: auto !important;
-    margin-top: 0 !important;
-    padding: 6px 10px !important;
-    font-size: 13px !important;
-}
-
-.tag-setor {
-    display: inline-block;
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    padding: 2px 6px;
-    border-radius: 4px;
-    margin-left: 6px;
-    background-color: rgba(214, 185, 140, 0.14);
-    color: #d6b98c;
-    border: 1px solid rgba(214, 185, 140, 0.28);
-}
-
-/* ALERTA DE ESTOQUE BAIXO */
-.card-alerta {
-    background: linear-gradient(135deg, #3b1114 0%, #1f0d0f 100%);
-    border: 1px solid rgba(255, 138, 128, 0.45);
-    border-left: 4px solid #ff8a80;
-    border-radius: 14px;
-    padding: 14px 16px;
-    margin-bottom: 14px;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
-}
-
-.titulo-alerta {
-    margin: 0 0 8px;
-    font-family: Arial, sans-serif;
-    font-size: 14px;
-    font-weight: bold;
-    color: #ff8a80;
-}
-
-.lista-alertas {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    font-family: Arial, sans-serif;
-    font-size: 13px;
-    color: #f5ebd6;
-}
-
-.lista-alertas li {
-    padding: 4px 0;
-    border-bottom: 1px dashed rgba(255, 138, 128, 0.2);
-}
-
-.lista-alertas li:last-child {
-    border-bottom: none;
-}
-
-.tag-baixo {
-    display: inline-block;
-    font-size: 10px;
-    font-weight: bold;
-    letter-spacing: 0.6px;
-    padding: 2px 6px;
-    border-radius: 4px;
-    margin-left: 6px;
-    background-color: rgba(211, 47, 47, 0.3);
-    color: #ff8a80;
-    border: 1px solid rgba(255, 138, 128, 0.45);
-}
-
-.saldo-critico {
-    color: #ff8a80;
-}
-
-.texto-minimo {
-    display: block;
-    font-size: 11px;
-    font-weight: normal;
-    color: #b0a093;
-    text-align: right;
-}
-
-/* BOTÕES DE EDITAR / EXCLUIR NA LISTA E MODAL */
-.acoes-item {
-    display: flex;
-    gap: 6px;
-    margin-top: 6px;
-}
-
-.btn-acao-mini {
-    padding: 4px 8px;
-    font-size: 11px;
-    border-radius: 5px;
-    border: 1px solid rgba(245, 235, 214, 0.22);
-    background-color: #23181b;
-    color: #e6d7be;
-    cursor: pointer;
-}
-
-.btn-acao-mini:hover {
-    background-color: #342429;
-}
-
-.btn-acao-excluir {
-    border-color: rgba(255, 138, 128, 0.35);
-    color: #ff8a80;
-}
-
-.btn-acao-excluir:hover {
-    background-color: rgba(198, 40, 40, 0.25);
-}
-
-.modal-fundo {
-    position: fixed;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.78);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    z-index: 1000;
-}
-
-.modal-card {
-    width: 100%;
-    max-width: 400px;
-    margin-bottom: 0;
-    border-color: rgba(214, 185, 140, 0.32);
-}
-
-/* CORREÇÃO DE MOVIMENTAÇÃO E AUDITORIA */
 .nota-auditoria {
     display: block;
     font-size: 11px;
     color: #e6c280;
-    margin-top: 3px;
+    margin-top: 4px;
     font-style: italic;
 }
 
-.resumo-correcao {
-    margin: 0 0 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    background-color: #0f0b0c;
-    border: 1px solid rgba(214, 185, 140, 0.22);
-    font-family: Arial, sans-serif;
-    font-size: 13px;
-    color: #f5ebd6;
-}
-
-.bloco-autorizacao {
-    margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1px dashed rgba(245, 235, 214, 0.2);
-}
-
-.titulo-autorizacao {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    font-size: 12px;
-    font-weight: bold;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
-    color: #d6b98c;
-}
-
-/* BOTÃO DE TROCAR SENHA NO TOPO */
-.btn-senha {
+.btn-acao-mini {
     padding: 5px 10px;
-    border-radius: 6px;
-    border: 1px solid rgba(214, 185, 140, 0.35);
-    background-color: rgba(214, 185, 140, 0.1);
-    color: #e6c280;
-    font-size: 12px;
+    font-size: 11px;
+    font-weight: bold;
+    border-radius: 5px;
+    border: 1px solid rgba(245, 235, 214, 0.24);
+    background-color: #23181b;
+    color: #f5ebd6;
     cursor: pointer;
+    flex-shrink: 0;
 }
 
-.btn-senha:hover {
-    background-color: rgba(214, 185, 140, 0.2);
-}
-
-/* Checkbox de mercadoria perecível no cadastro */
-.checkbox-linha {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 12px;
-    margin-bottom: 10px;
-    cursor: pointer;
-    font-size: 0.95rem;
-}
-
-.checkbox-linha input[type="checkbox"] {
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    cursor: pointer;
-    accent-color: #b91c1c;
-}
-
-/* Blocos condicionais de data de validade */
-#bloco-validade-cadastro,
-#bloco-validade-mov {
-    margin-top: 10px;
-    margin-bottom: 12px;
-}
-
-/* Filtro avançado na seção de movimentações */
-.filtros-movimentacoes {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-bottom: 14px;
-    padding: 12px;
-    border-radius: 10px;
-    background-color: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.filtros-movimentacoes .linha-dupla {
-    gap: 10px;
-}
-
-/* Avisos de validade e itens de retirada com botão lateral */
-#painel-validade {
-    margin-bottom: 14px;
-}
-
-#lista-retiradas li {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-.exportacao-pdf {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+.btn-acao-mini:hover {
+    background-color: #342429;
 }

@@ -9,10 +9,21 @@ const painelEstoque = document.getElementById("painel-estoque");
 const saudacaoUsuario = document.getElementById("saudacao-usuario");
 const badgePerfil = document.getElementById("badge-perfil");
 
-const menuAbas = document.getElementById("menu-abas");
-const btnAbaOperacao = document.getElementById("btn-aba-operacao");
-const btnAbaCadastro = document.getElementById("btn-aba-cadastro");
-const abaOperacao = document.getElementById("aba-operacao");
+const btnMenuHamburguer = document.getElementById("btn-menu-hamburguer");
+const btnFecharGaveta = document.getElementById("btn-fechar-gaveta");
+const gavetaLateral = document.getElementById("gaveta-lateral");
+const backdropGaveta = document.getElementById("backdrop-gaveta");
+
+const btnTelaAvisos = document.getElementById("btn-tela-avisos");
+const btnTelaEstoque = document.getElementById("btn-tela-estoque");
+const btnTelaMovimentar = document.getElementById("btn-tela-movimentar");
+const btnTelaMovimentacoes = document.getElementById("btn-tela-movimentacoes");
+const btnTelaCadastro = document.getElementById("btn-tela-cadastro");
+
+const abaAvisos = document.getElementById("aba-avisos");
+const abaEstoque = document.getElementById("aba-estoque");
+const abaMovimentar = document.getElementById("aba-movimentar");
+const abaMovimentacoes = document.getElementById("aba-movimentacoes");
 const abaCadastro = document.getElementById("aba-cadastro");
 
 const inputNomeProduto = document.getElementById("nome-produto");
@@ -96,97 +107,6 @@ const pdfDataFim = document.getElementById("pdf-data-fim");
 const btnBaixarPdf = document.getElementById("btn-baixar-pdf");
 const mensagemPdf = document.getElementById("mensagem-pdf");
 
-function inicializarPadraoPdf() {
-    if (pdfMes && !pdfMes.value) {
-        const agora = new Date();
-        const ano = agora.getFullYear();
-        const mes = String(agora.getMonth() + 1).padStart(2, "0");
-        pdfMes.value = `${ano}-${mes}`;
-    }
-    atualizarModoPdf();
-}
-
-function atualizarModoPdf() {
-    if (!pdfTipoPeriodo || !blocoPdfMensal || !blocoPdfPeriodo) return;
-    const ehMensal = pdfTipoPeriodo.value === "mensal";
-    blocoPdfMensal.hidden = !ehMensal;
-    blocoPdfPeriodo.hidden = ehMensal;
-    if (mensagemPdf) mensagemPdf.textContent = "";
-}
-
-if (pdfTipoPeriodo) {
-    pdfTipoPeriodo.addEventListener("change", atualizarModoPdf);
-}
-
-if (btnBaixarPdf) {
-    btnBaixarPdf.addEventListener("click", async () => {
-        if (mensagemPdf) mensagemPdf.textContent = "";
-
-        const ehGerente = usuarioAtual && usuarioAtual.perfil === "gerente";
-        const params = new URLSearchParams();
-
-        if (ehGerente && filtroMovSetor && filtroMovSetor.value !== "todos") {
-            params.set("setor", filtroMovSetor.value);
-        }
-
-        const tipo = pdfTipoPeriodo ? pdfTipoPeriodo.value : "mensal";
-
-        if (tipo === "mensal") {
-            const mesVal = pdfMes ? pdfMes.value : "";
-            if (!mesVal) {
-                if (mensagemPdf) mensagemPdf.textContent = "Selecione o mês de referência.";
-                return;
-            }
-            params.set("mes", mesVal);
-        } else {
-            const inicioVal = pdfDataInicio ? pdfDataInicio.value : "";
-            const fimVal = pdfDataFim ? pdfDataFim.value : "";
-            if (!inicioVal || !fimVal) {
-                if (mensagemPdf) mensagemPdf.textContent = "Informe a data inicial e a data final.";
-                return;
-            }
-            if (inicioVal > fimVal) {
-                if (mensagemPdf) mensagemPdf.textContent = "A data inicial não pode ser maior que a final.";
-                return;
-            }
-            params.set("data_inicio", inicioVal);
-            params.set("data_fim", fimVal);
-        }
-
-        try {
-            const resposta = await fetch(`/api/relatorio-pdf?${params.toString()}`);
-            if (!resposta.ok) {
-                let erroMsg = "Não foi possível gerar o PDF.";
-                try {
-                    const errJson = await resposta.json();
-                    if (errJson && errJson.erro) erroMsg = errJson.erro;
-                } catch (_) {
-                    // Ignora se não for JSON
-                }
-                if (mensagemPdf) mensagemPdf.textContent = erroMsg;
-                return;
-            }
-
-            const blob = await resposta.blob();
-            const url = window.URL.createObjectURL(blob);
-            const link = document.createElement("a");
-
-            const disposition = resposta.headers.get("Content-Disposition") || "";
-            const matchNome = disposition.match(/filename="?([^"]+)"?/i);
-            link.href = url;
-            link.download = matchNome ? matchNome[1] : "relatorio-vicatto.pdf";
-
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            window.URL.revokeObjectURL(url);
-
-            if (mensagemPdf) mensagemPdf.textContent = "Relatório PDF gerado com sucesso!";
-        } catch (err) {
-            if (mensagemPdf) mensagemPdf.textContent = "Erro de conexão ao baixar o PDF.";
-        }
-    });
-}
 let usuarioAtual = null;
 let todosProdutos = [];
 
@@ -210,31 +130,49 @@ function formatarNome(nome) {
     return nome.charAt(0).toUpperCase() + nome.slice(1);
 }
 
-function alternarAba(nomeAba) {
-    const mostrarCadastro = nomeAba === "cadastro" && usuarioAtual && usuarioAtual.perfil === "gerente";
+function abrirGaveta() {
+    if (gavetaLateral) gavetaLateral.hidden = false;
+    if (backdropGaveta) backdropGaveta.hidden = false;
+    if (btnMenuHamburguer) btnMenuHamburguer.setAttribute("aria-expanded", "true");
+}
 
-    abaOperacao.hidden = mostrarCadastro;
-    abaCadastro.hidden = !mostrarCadastro;
+function fecharGaveta() {
+    if (gavetaLateral) gavetaLateral.hidden = true;
+    if (backdropGaveta) backdropGaveta.hidden = true;
+    if (btnMenuHamburguer) btnMenuHamburguer.setAttribute("aria-expanded", "false");
+}
 
-    btnAbaOperacao.classList.toggle("ativa", !mostrarCadastro);
-    btnAbaCadastro.classList.toggle("ativa", mostrarCadastro);
+function alternarTela(nomeTela) {
+    const ehGerente = Boolean(usuarioAtual && usuarioAtual.perfil === "gerente");
+    const telaValida = nomeTela === "cadastro" && !ehGerente ? "avisos" : nomeTela;
+
+    if (abaAvisos) abaAvisos.hidden = telaValida !== "avisos";
+    if (abaEstoque) abaEstoque.hidden = telaValida !== "estoque";
+    if (abaMovimentar) abaMovimentar.hidden = telaValida !== "movimentar";
+    if (abaMovimentacoes) abaMovimentacoes.hidden = telaValida !== "movimentacoes";
+    if (abaCadastro) abaCadastro.hidden = telaValida !== "cadastro";
+
+    if (btnTelaAvisos) btnTelaAvisos.classList.toggle("ativa", telaValida === "avisos");
+    if (btnTelaEstoque) btnTelaEstoque.classList.toggle("ativa", telaValida === "estoque");
+    if (btnTelaMovimentar) btnTelaMovimentar.classList.toggle("ativa", telaValida === "movimentar");
+    if (btnTelaMovimentacoes) btnTelaMovimentacoes.classList.toggle("ativa", telaValida === "movimentacoes");
+    if (btnTelaCadastro) btnTelaCadastro.classList.toggle("ativa", telaValida === "cadastro");
 
     if (mensagemCadastro) mensagemCadastro.textContent = "";
     if (mensagemMov) mensagemMov.textContent = "";
+    if (mensagemPdf) mensagemPdf.textContent = "";
+
+    fecharGaveta();
 }
 
 function atualizarCamposValidadeCadastro() {
-    const checkPerecivel = document.getElementById("perecivel-produto");
-    const blocoValidade = document.getElementById("bloco-validade-cadastro");
-    const inputValidade = document.getElementById("validade-cadastro");
+    if (!checkPerecivelProduto || !blocoValidadeCadastro) return;
 
-    if (!checkPerecivel || !blocoValidade) return;
+    const ehPerecivel = checkPerecivelProduto.checked;
+    blocoValidadeCadastro.hidden = !ehPerecivel;
 
-    const ehPerecivel = checkPerecivel.checked;
-    blocoValidade.hidden = !ehPerecivel;
-
-    if (!ehPerecivel && inputValidade) {
-        inputValidade.value = "";
+    if (!ehPerecivel && inputValidadeCadastro) {
+        inputValidadeCadastro.value = "";
     }
 }
 
@@ -253,18 +191,22 @@ function atualizarCamposValidadeMovimentacao() {
     }
 }
 
-function atualizarCamposValidadeMovimentacao() {
-    if (!blocoValidadeMov || !selectProdutoMov || !selectTipoMov) return;
-    const idSel = parseInt(selectProdutoMov.value, 10);
-    const produto = todosProdutos.find((p) => parseInt(p.id_produto, 10) === idSel);
-    const ehEntrada = selectTipoMov.value === "entrada";
-    const ehPerecivel = Boolean(produto && parseInt(produto.perecivel || 0, 10) === 1);
-
-    const mostrar = ehEntrada && ehPerecivel;
-    blocoValidadeMov.hidden = !mostrar;
-    if (!mostrar && inputValidadeMov) {
-        inputValidadeMov.value = "";
+function inicializarPadraoPdf() {
+    if (pdfMes && !pdfMes.value) {
+        const agora = new Date();
+        const ano = agora.getFullYear();
+        const mes = String(agora.getMonth() + 1).padStart(2, "0");
+        pdfMes.value = `${ano}-${mes}`;
     }
+    atualizarModoPdf();
+}
+
+function atualizarModoPdf() {
+    if (!pdfTipoPeriodo || !blocoPdfMensal || !blocoPdfPeriodo) return;
+    const ehMensal = pdfTipoPeriodo.value === "mensal";
+    blocoPdfMensal.hidden = !ehMensal;
+    blocoPdfPeriodo.hidden = ehMensal;
+    if (mensagemPdf) mensagemPdf.textContent = "";
 }
 
 function aplicarPermissoesPorPerfil() {
@@ -272,16 +214,16 @@ function aplicarPermissoesPorPerfil() {
     const setor = usuarioAtual ? usuarioAtual.setor : null;
     const ehGerente = perfil === "gerente";
 
+    if (btnTelaCadastro) {
+        btnTelaCadastro.hidden = !ehGerente;
+    }
+
     if (saudacaoUsuario && usuarioAtual) {
         saudacaoUsuario.textContent = `Olá, ${formatarNome(usuarioAtual.username)}`;
     }
 
     if (badgePerfil) {
         badgePerfil.textContent = ehGerente ? "GERENTE" : (NOMES_SETOR[setor] || setor || "");
-    }
-
-    if (menuAbas) {
-        menuAbas.hidden = !ehGerente;
     }
 
     if (filtroCategoria) {
@@ -298,8 +240,6 @@ function aplicarPermissoesPorPerfil() {
         }
     }
 
-    alternarAba("operacao");
-
     if (selectTipoMov) {
         const opcaoEntrada = selectTipoMov.querySelector('option[value="entrada"]');
         if (opcaoEntrada) {
@@ -310,6 +250,8 @@ function aplicarPermissoesPorPerfil() {
             selectTipoMov.value = "saida";
         }
     }
+
+    alternarTela("avisos");
 }
 
 function estaComEstoqueBaixo(produto) {
@@ -656,7 +598,7 @@ async function realizarLogin() {
             await carregarProdutos();
             await carregarAlertasValidade();
             await carregarMovimentacoes();
-            inicializarPadraoPdf()
+            inicializarPadraoPdf();
         } else {
             mensagemErro.textContent = data.erro || "Usuário ou senha inválidos.";
         }
@@ -673,18 +615,98 @@ inputSenha.addEventListener("keydown", (evento) => {
     }
 });
 
-if (btnAbaOperacao && btnAbaCadastro) {
-    btnAbaOperacao.addEventListener("click", () => alternarAba("operacao"));
-    btnAbaCadastro.addEventListener("click", () => alternarAba("cadastro"));
+if (btnMenuHamburguer) {
+    btnMenuHamburguer.addEventListener("click", () => {
+        const estaAberta = gavetaLateral && !gavetaLateral.hidden;
+        if (estaAberta) fecharGaveta();
+        else abrirGaveta();
+    });
+}
+if (btnFecharGaveta) btnFecharGaveta.addEventListener("click", fecharGaveta);
+if (backdropGaveta) backdropGaveta.addEventListener("click", fecharGaveta);
+
+if (btnTelaAvisos) btnTelaAvisos.addEventListener("click", () => alternarTela("avisos"));
+if (btnTelaEstoque) btnTelaEstoque.addEventListener("click", () => alternarTela("estoque"));
+if (btnTelaMovimentar) btnTelaMovimentar.addEventListener("click", () => alternarTela("movimentar"));
+if (btnTelaMovimentacoes) btnTelaMovimentacoes.addEventListener("click", () => alternarTela("movimentacoes"));
+if (btnTelaCadastro) btnTelaCadastro.addEventListener("click", () => alternarTela("cadastro"));
+
+if (pdfTipoPeriodo) {
+    pdfTipoPeriodo.addEventListener("change", atualizarModoPdf);
+}
+
+if (btnBaixarPdf) {
+    btnBaixarPdf.addEventListener("click", async () => {
+        if (mensagemPdf) mensagemPdf.textContent = "";
+
+        const ehGerente = usuarioAtual && usuarioAtual.perfil === "gerente";
+        const params = new URLSearchParams();
+
+        if (ehGerente && filtroMovSetor && filtroMovSetor.value !== "todos") {
+            params.set("setor", filtroMovSetor.value);
+        }
+
+        const tipo = pdfTipoPeriodo ? pdfTipoPeriodo.value : "mensal";
+
+        if (tipo === "mensal") {
+            const mesVal = pdfMes ? pdfMes.value : "";
+            if (!mesVal) {
+                if (mensagemPdf) mensagemPdf.textContent = "Selecione o mês de referência.";
+                return;
+            }
+            params.set("mes", mesVal);
+        } else {
+            const inicioVal = pdfDataInicio ? pdfDataInicio.value : "";
+            const fimVal = pdfDataFim ? pdfDataFim.value : "";
+            if (!inicioVal || !fimVal) {
+                if (mensagemPdf) mensagemPdf.textContent = "Informe a data inicial e a data final.";
+                return;
+            }
+            if (inicioVal > fimVal) {
+                if (mensagemPdf) mensagemPdf.textContent = "A data inicial não pode ser maior que a final.";
+                return;
+            }
+            params.set("data_inicio", inicioVal);
+            params.set("data_fim", fimVal);
+        }
+
+        try {
+            const resposta = await fetch(`/api/relatorio-pdf?${params.toString()}`);
+            if (!resposta.ok) {
+                let erroMsg = "Não foi possível gerar o PDF.";
+                try {
+                    const errJson = await resposta.json();
+                    if (errJson && errJson.erro) erroMsg = errJson.erro;
+                } catch (_) {
+                    // Ignora se não for JSON
+                }
+                if (mensagemPdf) mensagemPdf.textContent = erroMsg;
+                return;
+            }
+
+            const blob = await resposta.blob();
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+
+            const disposition = resposta.headers.get("Content-Disposition") || "";
+            const matchNome = disposition.match(/filename="?([^"]+)"?/i);
+            link.href = url;
+            link.download = matchNome ? matchNome[1] : "relatorio-vicatto.pdf";
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+
+            if (mensagemPdf) mensagemPdf.textContent = "Relatório PDF gerado com sucesso!";
+        } catch (err) {
+            if (mensagemPdf) mensagemPdf.textContent = "Erro de conexão ao baixar o PDF.";
+        }
+    });
 }
 
 if (filtroCategoria) {
     filtroCategoria.addEventListener("change", renderizarProdutos);
-}
-
-const checkPerecivelEl = document.getElementById("perecivel-produto");
-if (checkPerecivelEl) {
-    checkPerecivelEl.addEventListener("change", atualizarCamposValidadeCadastro);
 }
 
 if (checkPerecivelProduto) {
@@ -720,6 +742,7 @@ if (btnSair) {
         } catch (err) {
             // Segue limpando a tela mesmo se falhar rede
         }
+        fecharGaveta();
         usuarioAtual = null;
         todosProdutos = [];
         painelEstoque.hidden = true;
