@@ -115,7 +115,7 @@ def produtos():
             sucesso = cadastrar_produto(
                 nome=nome,
                 categoria=categoria,
-                quantidade_atual=quantidade_atual,
+                quantidade_inicial=quantidade_atual,
                 unidade=unidade,
                 estoque_minimo=estoque_minimo,
                 perecivel=perecivel,
@@ -203,16 +203,15 @@ def movimentacoes():
 
         try:
             registrar_movimentacao(
-                produto_id=produto_id,
-                usuario_id=usuario_id,
+                id_usuario=usuario_id,
+                id_produto=produto_id,
                 tipo=tipo,
                 quantidade=quantidade,
-                setor_usuario=setor,
                 data_validade=data_validade,
             )
         except ValueError as e:
             return jsonify({"ok": False, "erro": str(e)}), 400
-
+            
         return jsonify({"ok": True}), 201
 
     if request.method == "GET":

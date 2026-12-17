@@ -548,3 +548,58 @@ body.tema-vicatto button {
 .btn-senha:hover {
     background-color: rgba(214, 185, 140, 0.2);
 }
+
+/* Checkbox de mercadoria perecível no cadastro */
+.checkbox-linha {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    font-size: 0.95rem;
+}
+
+.checkbox-linha input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: #b91c1c;
+}
+
+/* Blocos condicionais de data de validade */
+#bloco-validade-cadastro,
+#bloco-validade-mov {
+    margin-top: 10px;
+    margin-bottom: 12px;
+}
+
+/* Filtro avançado na seção de movimentações */
+.filtros-movimentacoes {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 12px;
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.filtros-movimentacoes .linha-dupla {
+    gap: 10px;
+}
+
+/* Avisos de validade e itens de retirada com botão lateral */
+#painel-validade {
+    margin-bottom: 14px;
+}
+
+#lista-retiradas li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}

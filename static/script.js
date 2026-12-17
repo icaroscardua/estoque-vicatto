@@ -20,6 +20,9 @@ const selectCategoriaProduto = document.getElementById("categoria-produto");
 const inputQtdInicial = document.getElementById("qtd-inicial");
 const inputEstoqueMinimo = document.getElementById("estoque-minimo");
 const selectUnidadeProduto = document.getElementById("unidade-produto");
+const checkPerecivelProduto = document.getElementById("perecivel-produto");
+const blocoValidadeCadastro = document.getElementById("bloco-validade-cadastro");
+const inputValidadeCadastro = document.getElementById("validade-cadastro");
 const btnCadastrarProduto = document.getElementById("btn-cadastrar-produto");
 const mensagemCadastro = document.getElementById("mensagem-cadastro");
 
@@ -29,13 +32,30 @@ const listaProdutos = document.getElementById("lista-produtos");
 const selectProdutoMov = document.getElementById("produto-movimentacao");
 const selectTipoMov = document.getElementById("tipo-movimentacao");
 const inputQtdMov = document.getElementById("qtd-movimentacao");
+const blocoValidadeMov = document.getElementById("bloco-validade-mov");
+const inputValidadeMov = document.getElementById("validade-movimentacao");
 const btnRegistrarMov = document.getElementById("btn-registrar-mov");
 const mensagemMov = document.getElementById("mensagem-mov");
 const listaMovimentacoes = document.getElementById("lista-movimentacoes");
 
+const wrapFiltroMovSetor = document.getElementById("wrap-filtro-mov-setor");
+const filtroMovSetor = document.getElementById("filtro-mov-setor");
+const filtroMovUsuario = document.getElementById("filtro-mov-usuario");
+const filtroMovInicio = document.getElementById("filtro-mov-inicio");
+const filtroMovFim = document.getElementById("filtro-mov-fim");
+const btnFiltrarMov = document.getElementById("btn-filtrar-mov");
+const btnLimparFiltrosMov = document.getElementById("btn-limpar-filtros-mov");
+
 const painelAlertas = document.getElementById("painel-alertas");
 const tituloAlerta = document.getElementById("titulo-alerta");
 const listaAlertas = document.getElementById("lista-alertas");
+
+const painelRetiradas = document.getElementById("painel-retiradas");
+const tituloRetiradas = document.getElementById("titulo-retiradas");
+const listaRetiradas = document.getElementById("lista-retiradas");
+
+const painelValidade = document.getElementById("painel-validade");
+const listaValidade = document.getElementById("lista-validade");
 
 const modalEdicao = document.getElementById("modal-edicao");
 const editIdProduto = document.getElementById("edit-id-produto");
@@ -78,6 +98,13 @@ const NOMES_SETOR = {
     todos: "Todos"
 };
 
+const ROTULOS_FAIXA_VALIDADE = {
+    hoje: "VENCE HOJE",
+    "3_dias": "ATÉ 3 DIAS",
+    "7_dias": "ATÉ 1 SEMANA",
+    "14_dias": "ATÉ 2 SEMANAS"
+};
+
 function formatarNome(nome) {
     if (!nome) return "";
     return nome.charAt(0).toUpperCase() + nome.slice(1);
@@ -94,6 +121,50 @@ function alternarAba(nomeAba) {
 
     if (mensagemCadastro) mensagemCadastro.textContent = "";
     if (mensagemMov) mensagemMov.textContent = "";
+}
+
+function atualizarCamposValidadeCadastro() {
+    const checkPerecivel = document.getElementById("perecivel-produto");
+    const blocoValidade = document.getElementById("bloco-validade-cadastro");
+    const inputValidade = document.getElementById("validade-cadastro");
+
+    if (!checkPerecivel || !blocoValidade) return;
+
+    const ehPerecivel = checkPerecivel.checked;
+    blocoValidade.hidden = !ehPerecivel;
+
+    if (!ehPerecivel && inputValidade) {
+        inputValidade.value = "";
+    }
+}
+
+function atualizarCamposValidadeMovimentacao() {
+    if (!blocoValidadeMov || !selectProdutoMov || !selectTipoMov) return;
+    const idSel = parseInt(selectProdutoMov.value, 10);
+    const produto = todosProdutos.find((p) => parseInt(p.id_produto, 10) === idSel);
+    const ehEntrada = selectTipoMov.value === "entrada";
+    const temFlagPerecivel = produto && Object.prototype.hasOwnProperty.call(produto, "perecivel");
+    const ehPerecivel = temFlagPerecivel ? parseInt(produto.perecivel || 0, 10) === 1 : true;
+
+    const mostrar = ehEntrada && ehPerecivel;
+    blocoValidadeMov.hidden = !mostrar;
+    if (!mostrar && inputValidadeMov) {
+        inputValidadeMov.value = "";
+    }
+}
+
+function atualizarCamposValidadeMovimentacao() {
+    if (!blocoValidadeMov || !selectProdutoMov || !selectTipoMov) return;
+    const idSel = parseInt(selectProdutoMov.value, 10);
+    const produto = todosProdutos.find((p) => parseInt(p.id_produto, 10) === idSel);
+    const ehEntrada = selectTipoMov.value === "entrada";
+    const ehPerecivel = Boolean(produto && parseInt(produto.perecivel || 0, 10) === 1);
+
+    const mostrar = ehEntrada && ehPerecivel;
+    blocoValidadeMov.hidden = !mostrar;
+    if (!mostrar && inputValidadeMov) {
+        inputValidadeMov.value = "";
+    }
 }
 
 function aplicarPermissoesPorPerfil() {
@@ -120,7 +191,13 @@ function aplicarPermissoesPorPerfil() {
         }
     }
 
-    // Sempre inicia na tela de operação ao logar
+    if (wrapFiltroMovSetor) {
+        wrapFiltroMovSetor.hidden = !ehGerente;
+        if (!ehGerente && filtroMovSetor) {
+            filtroMovSetor.value = "todos";
+        }
+    }
+
     alternarAba("operacao");
 
     if (selectTipoMov) {
@@ -170,6 +247,77 @@ function atualizarPainelAlertas() {
     }
 }
 
+function renderizarAlertasValidade(dados) {
+    const ehGerente = usuarioAtual && usuarioAtual.perfil === "gerente";
+    const avisos = (dados && Array.isArray(dados.avisos)) ? dados.avisos : [];
+    const retiradas = (dados && Array.isArray(dados.pedidos_retirada)) ? dados.pedidos_retirada : [];
+
+    if (painelRetiradas && tituloRetiradas && listaRetiradas) {
+        if (retiradas.length === 0) {
+            painelRetiradas.hidden = true;
+            listaRetiradas.innerHTML = "";
+        } else {
+            painelRetiradas.hidden = false;
+            tituloRetiradas.textContent = retiradas.length === 1
+                ? "Pedido de retirada: 1 lote vencido baixado automaticamente"
+                : `Pedidos de retirada: ${retiradas.length} lotes vencidos baixados automaticamente`;
+            listaRetiradas.innerHTML = "";
+
+            for (const itemRet of retiradas) {
+                const li = document.createElement("li");
+                const setorTxt = ehGerente ? ` [${NOMES_SETOR[itemRet.categoria] || itemRet.categoria}]` : "";
+                const span = document.createElement("span");
+                span.textContent = `• Retirar ${itemRet.produto_nome}${setorTxt} — ${itemRet.quantidade_baixada} ${itemRet.unidade} (vencido em ${itemRet.data_validade})`;
+
+                const btnDisp = document.createElement("button");
+                btnDisp.type = "button";
+                btnDisp.className = "btn-acao-mini";
+                btnDisp.textContent = "Retirado";
+                btnDisp.addEventListener("click", async () => {
+                    await fetch(`/api/alertas-vencimento/retirada/${itemRet.id_lote}/dispensar`, {
+                        method: "PUT"
+                    });
+                    await carregarAlertasValidade();
+                });
+
+                li.appendChild(span);
+                li.appendChild(btnDisp);
+                listaRetiradas.appendChild(li);
+            }
+        }
+    }
+
+    if (painelValidade && listaValidade) {
+        if (avisos.length === 0) {
+            painelValidade.hidden = true;
+            listaValidade.innerHTML = "";
+        } else {
+            painelValidade.hidden = false;
+            listaValidade.innerHTML = "";
+
+            for (const av of avisos) {
+                const li = document.createElement("li");
+                const setorTxt = ehGerente ? ` (${NOMES_SETOR[av.categoria] || av.categoria})` : "";
+                const rotulo = ROTULOS_FAIXA_VALIDADE[av.faixa] || `${av.dias_restantes}d`;
+                li.textContent = `[${rotulo}] ${av.produto_nome}${setorTxt}: ${av.quantidade_restante} ${av.unidade} • Validade: ${av.data_validade}`;
+                listaValidade.appendChild(li);
+            }
+        }
+    }
+}
+
+async function carregarAlertasValidade() {
+    try {
+        const resposta = await fetch("/api/alertas-vencimento");
+        const dados = await resposta.json();
+        if (resposta.ok && dados && dados.ok) {
+            renderizarAlertasValidade(dados);
+        }
+    } catch (err) {
+        // Falha silenciosa para não travar o painel
+    }
+}
+
 function renderizarProdutos() {
     atualizarPainelAlertas();
 
@@ -193,6 +341,7 @@ function renderizarProdutos() {
         opcaoVazia.value = "";
         opcaoVazia.textContent = "Sem produtos disponíveis";
         selectProdutoMov.appendChild(opcaoVazia);
+        atualizarCamposValidadeMovimentacao();
         return;
     }
 
@@ -204,6 +353,13 @@ function renderizarProdutos() {
         const spanNome = document.createElement("span");
         spanNome.textContent = produto.nome;
         blocoInfo.appendChild(spanNome);
+
+        if (parseInt(produto.perecivel || 0, 10) === 1) {
+            const tagPerec = document.createElement("span");
+            tagPerec.className = "tag-setor";
+            tagPerec.textContent = "Perecível";
+            blocoInfo.appendChild(tagPerec);
+        }
 
         if (ehGerente || produto.categoria === "geral") {
             const tagSetor = document.createElement("span");
@@ -219,7 +375,6 @@ function renderizarProdutos() {
             blocoInfo.appendChild(tagBaixo);
         }
 
-        // ---> AQUI ENTRAM OS BOTÕES DE EDITAR E EXCLUIR (SÓ PARA GERENTES) <---
         if (ehGerente) {
             const barraAcoes = document.createElement("div");
             barraAcoes.className = "acoes-item";
@@ -240,7 +395,6 @@ function renderizarProdutos() {
             barraAcoes.appendChild(btnExcluir);
             blocoInfo.appendChild(barraAcoes);
         }
-        // ---> FIM DO BLOCO DOS BOTÕES <---
 
         const blocoSaldo = document.createElement("div");
         const spanSaldo = document.createElement("strong");
@@ -267,6 +421,8 @@ function renderizarProdutos() {
         opcao.textContent = `${prefixoSetor}${produto.nome} (${produto.quantidade_atual} ${produto.unidade})`;
         selectProdutoMov.appendChild(opcao);
     }
+
+    atualizarCamposValidadeMovimentacao();
 }
 
 async function carregarProdutos() {
@@ -281,8 +437,32 @@ async function carregarProdutos() {
     renderizarProdutos();
 }
 
+function montarUrlMovimentacoes() {
+    const params = new URLSearchParams();
+    const ehGerente = usuarioAtual && usuarioAtual.perfil === "gerente";
+
+    if (ehGerente && filtroMovSetor && filtroMovSetor.value !== "todos") {
+        params.set("setor", filtroMovSetor.value);
+    }
+
+    if (filtroMovUsuario && filtroMovUsuario.value.trim()) {
+        params.set("usuario", filtroMovUsuario.value.trim());
+    }
+
+    if (filtroMovInicio && filtroMovInicio.value) {
+        params.set("data_inicio", filtroMovInicio.value);
+    }
+
+    if (filtroMovFim && filtroMovFim.value) {
+        params.set("data_fim", filtroMovFim.value);
+    }
+
+    const qs = params.toString();
+    return qs ? `/api/movimentacoes?${qs}` : "/api/movimentacoes";
+}
+
 async function carregarMovimentacoes() {
-    const resposta = await fetch("/api/movimentacoes");
+    const resposta = await fetch(montarUrlMovimentacoes());
     const dados = await resposta.json();
 
     if (!resposta.ok || !Array.isArray(dados)) {
@@ -294,7 +474,7 @@ async function carregarMovimentacoes() {
     if (dados.length === 0) {
         const vazio = document.createElement("li");
         vazio.className = "item-vazio";
-        vazio.textContent = "Nenhuma movimentação registrada.";
+        vazio.textContent = "Nenhuma movimentação encontrada.";
         listaMovimentacoes.appendChild(vazio);
         return;
     }
@@ -304,9 +484,16 @@ async function carregarMovimentacoes() {
         const blocoTexto = document.createElement("div");
 
         const tag = document.createElement("span");
-        const ehEntrada = mov.tipo === "entrada";
-        tag.className = `tag-mov ${ehEntrada ? "tag-entrada" : "tag-saida"}`;
-        tag.textContent = ehEntrada ? "ENTRADA" : "SAÍDA";
+        if (mov.tipo === "entrada") {
+            tag.className = "tag-mov tag-entrada";
+            tag.textContent = "ENTRADA";
+        } else if (mov.tipo === "vencimento") {
+            tag.className = "tag-mov tag-baixo";
+            tag.textContent = "VENCIMENTO";
+        } else {
+            tag.className = "tag-mov tag-saida";
+            tag.textContent = "SAÍDA";
+        }
 
         const textoPrincipal = document.createElement("span");
         textoPrincipal.textContent = `${mov.produto_nome} — ${mov.quantidade} ${mov.unidade}`;
@@ -367,6 +554,7 @@ async function realizarLogin() {
 
             aplicarPermissoesPorPerfil();
             await carregarProdutos();
+            await carregarAlertasValidade();
             await carregarMovimentacoes();
         } else {
             mensagemErro.textContent = data.erro || "Usuário ou senha inválidos.";
@@ -393,6 +581,37 @@ if (filtroCategoria) {
     filtroCategoria.addEventListener("change", renderizarProdutos);
 }
 
+const checkPerecivelEl = document.getElementById("perecivel-produto");
+if (checkPerecivelEl) {
+    checkPerecivelEl.addEventListener("change", atualizarCamposValidadeCadastro);
+}
+
+if (checkPerecivelProduto) {
+    checkPerecivelProduto.addEventListener("change", atualizarCamposValidadeCadastro);
+}
+
+if (selectProdutoMov) {
+    selectProdutoMov.addEventListener("change", atualizarCamposValidadeMovimentacao);
+}
+
+if (selectTipoMov) {
+    selectTipoMov.addEventListener("change", atualizarCamposValidadeMovimentacao);
+}
+
+if (btnFiltrarMov) {
+    btnFiltrarMov.addEventListener("click", carregarMovimentacoes);
+}
+
+if (btnLimparFiltrosMov) {
+    btnLimparFiltrosMov.addEventListener("click", async () => {
+        if (filtroMovSetor) filtroMovSetor.value = "todos";
+        if (filtroMovUsuario) filtroMovUsuario.value = "";
+        if (filtroMovInicio) filtroMovInicio.value = "";
+        if (filtroMovFim) filtroMovFim.value = "";
+        await carregarMovimentacoes();
+    });
+}
+
 if (btnSair) {
     btnSair.addEventListener("click", async () => {
         try {
@@ -416,11 +635,20 @@ btnCadastrarProduto.addEventListener("click", async () => {
     const unidade = selectUnidadeProduto.value;
     const quantidade = inputQtdInicial.value === "" ? 0 : parseFloat(inputQtdInicial.value);
     const estoqueMinimo = inputEstoqueMinimo.value === "" ? 0 : parseFloat(inputEstoqueMinimo.value);
+    const perecivel = Boolean(checkPerecivelProduto && checkPerecivelProduto.checked);
+    const dataValidade = (perecivel && inputValidadeCadastro && inputValidadeCadastro.value)
+        ? inputValidadeCadastro.value
+        : null;
 
     mensagemCadastro.textContent = "";
 
     if (!nome) {
         mensagemCadastro.textContent = "Informe o nome da mercadoria.";
+        return;
+    }
+
+    if (perecivel && quantidade > 0 && !dataValidade) {
+        mensagemCadastro.textContent = "Informe a data de validade do lote inicial.";
         return;
     }
 
@@ -433,7 +661,9 @@ btnCadastrarProduto.addEventListener("click", async () => {
                 categoria: categoria,
                 quantidade_atual: isNaN(quantidade) ? 0 : quantidade,
                 estoque_minimo: isNaN(estoqueMinimo) ? 0 : estoqueMinimo,
-                unidade: unidade
+                unidade: unidade,
+                perecivel: perecivel,
+                data_validade: dataValidade
             })
         });
 
@@ -443,8 +673,11 @@ btnCadastrarProduto.addEventListener("click", async () => {
             inputNomeProduto.value = "";
             inputQtdInicial.value = "";
             inputEstoqueMinimo.value = "";
+            if (checkPerecivelProduto) checkPerecivelProduto.checked = false;
+            atualizarCamposValidadeCadastro();
             mensagemCadastro.textContent = "Mercadoria cadastrada com sucesso!";
             await carregarProdutos();
+            await carregarAlertasValidade();
         } else {
             mensagemCadastro.textContent = data.erro || "Não foi possível cadastrar a mercadoria.";
         }
@@ -457,6 +690,10 @@ btnRegistrarMov.addEventListener("click", async () => {
     const produtoId = selectProdutoMov.value;
     const tipo = selectTipoMov.value;
     const quantidade = parseFloat(inputQtdMov.value);
+    const dataValidade = (blocoValidadeMov && !blocoValidadeMov.hidden && inputValidadeMov)
+        ? inputValidadeMov.value
+        : null;
+
     mensagemMov.textContent = "";
 
     if (!produtoId) {
@@ -470,22 +707,29 @@ btnRegistrarMov.addEventListener("click", async () => {
     }
 
     try {
+        const payload = {
+            produto_id: produtoId,
+            tipo: tipo,
+            quantidade: quantidade
+        };
+        if (dataValidade) {
+            payload.data_validade = dataValidade;
+        }
+
         const resposta = await fetch("/api/movimentacoes", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                produto_id: produtoId,
-                tipo: tipo,
-                quantidade: quantidade
-            })
+            body: JSON.stringify(payload)
         });
 
         const data = await resposta.json();
 
         if (resposta.ok && data.ok) {
             inputQtdMov.value = "";
+            if (inputValidadeMov) inputValidadeMov.value = "";
             mensagemMov.textContent = "Movimentação registrada!";
             await carregarProdutos();
+            await carregarAlertasValidade();
             await carregarMovimentacoes();
         } else {
             mensagemMov.textContent = data.erro || "Erro ao registrar movimentação.";
@@ -574,6 +818,7 @@ async function confirmarExclusaoProduto(produto) {
 
         if (resposta.ok && data.ok) {
             await carregarProdutos();
+            await carregarAlertasValidade();
         } else {
             alert(data.erro || "Não foi possível excluir a mercadoria.");
         }
@@ -586,7 +831,9 @@ function abrirModalCorrecao(mov) {
     if (!modalCorrecao) return;
 
     const ehGerente = usuarioAtual && usuarioAtual.perfil === "gerente";
-    const tipoLabel = mov.tipo === "entrada" ? "ENTRADA" : "SAÍDA";
+    const tipoLabel = mov.tipo === "entrada"
+        ? "ENTRADA"
+        : (mov.tipo === "vencimento" ? "VENCIMENTO" : "SAÍDA");
 
     corrIdMov.value = mov.id_movimentacao;
     corrResumo.textContent = `${tipoLabel} • ${mov.produto_nome} (registrado: ${mov.quantidade} ${mov.unidade})`;
@@ -595,7 +842,6 @@ function abrirModalCorrecao(mov) {
     corrGerenteSenha.value = "";
     mensagemCorrecao.textContent = "";
 
-    // Se quem está logado é da equipe, exige login e senha de um gerente
     blocoAutGerente.hidden = ehGerente;
     modalCorrecao.hidden = false;
 }
@@ -650,6 +896,7 @@ if (btnSalvarCorrecao) {
             if (resposta.ok && data.ok) {
                 fecharModalCorrecao();
                 await carregarProdutos();
+                await carregarAlertasValidade();
                 await carregarMovimentacoes();
             } else {
                 mensagemCorrecao.textContent = data.erro || "Não foi possível corrigir a movimentação.";

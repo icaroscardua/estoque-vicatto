@@ -49,11 +49,24 @@
 
             <!-- TELA 1: OPERAÇÃO, ESTOQUE E HISTÓRICO -->
             <div id="aba-operacao">
-                <!-- ALERTA DE ESTOQUE BAIXO (Aparece só quando houver itens no limite) -->
+                <!-- ALERTA DE ESTOQUE BAIXO -->
                 <section id="painel-alertas" class="card-alerta" hidden>
                     <p id="titulo-alerta" class="titulo-alerta"></p>
                     <ul id="lista-alertas" class="lista-alertas"></ul>
                 </section>
+
+                <!-- PEDIDOS DE RETIRADA (BAIXA AUTOMÁTICA APÓS VENCIMENTO) -->
+                <section id="painel-retiradas" class="card-alerta" hidden>
+                    <p id="titulo-retiradas" class="titulo-alerta"></p>
+                    <ul id="lista-retiradas" class="lista-alertas"></ul>
+                </section>
+
+                <!-- AVISOS DE PROXIMIDADE DE VENCIMENTO (14, 7, 3 E 0 DIAS) -->
+                <section id="painel-validade" class="card-vicatto" hidden>
+                    <h3>Avisos de Validade</h3>
+                    <ul id="lista-validade" class="lista-vicatto"></ul>
+                </section>
+
                 <section class="card-vicatto">
                     <h3>Movimentar Estoque</h3>
                     <label for="produto-movimentacao">Produto</label>
@@ -72,6 +85,11 @@
                             <label for="qtd-movimentacao">Quantidade</label>
                             <input type="number" id="qtd-movimentacao" step="any" min="0.01" placeholder="Ex.: 2.5">
                         </div>
+                    </div>
+
+                    <div id="bloco-validade-mov" hidden>
+                        <label for="validade-movimentacao">Data de Validade do Lote</label>
+                        <input type="date" id="validade-movimentacao">
                     </div>
 
                     <button type="button" id="btn-registrar-mov" class="btn-primario">Registrar Movimentação</button>
@@ -95,6 +113,45 @@
 
                 <section class="card-vicatto">
                     <h3>Últimas Movimentações</h3>
+
+                    <!-- FILTRO AVANÇADO DE MOVIMENTAÇÕES -->
+                    <div class="filtros-movimentacoes">
+                        <div class="linha-dupla">
+                            <div id="wrap-filtro-mov-setor" hidden>
+                                <label for="filtro-mov-setor">Setor</label>
+                                <select id="filtro-mov-setor">
+                                    <option value="todos">Todos os setores</option>
+                                    <option value="cozinha">Cozinha</option>
+                                    <option value="bar">Bar</option>
+                                    <option value="salao">Salão</option>
+                                    <option value="geral">Geral</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="filtro-mov-usuario">Usuário</label>
+                                <input type="text" id="filtro-mov-usuario" placeholder="Ex.: kaio, pedro...">
+                            </div>
+                        </div>
+
+                        <div class="linha-dupla">
+                            <div>
+                                <label for="filtro-mov-inicio">Data inicial</label>
+                                <input type="date" id="filtro-mov-inicio">
+                            </div>
+
+                            <div>
+                                <label for="filtro-mov-fim">Data final</label>
+                                <input type="date" id="filtro-mov-fim">
+                            </div>
+                        </div>
+
+                        <div class="linha-dupla">
+                            <button type="button" id="btn-filtrar-mov" class="btn-primario">Filtrar</button>
+                            <button type="button" id="btn-limpar-filtros-mov" class="btn-secundario">Limpar</button>
+                        </div>
+                    </div>
+
                     <ul id="lista-movimentacoes" class="lista-vicatto"></ul>
                 </section>
             </div>
@@ -142,13 +199,23 @@
                         </div>
                     </div>
 
+                    <label class="checkbox-linha">
+                        <input type="checkbox" id="perecivel-produto">
+                        <span>Mercadoria perecível (controle por lote e validade)</span>
+                    </label>
+
+                    <div id="bloco-validade-cadastro" hidden>
+                        <label for="validade-cadastro">Data de Validade (lote inicial)</label>
+                        <input type="date" id="validade-cadastro">
+                    </div>
+
                     <button type="button" id="btn-cadastrar-produto" class="btn-primario">Salvar Mercadoria</button>
                     <p id="mensagem-cadastro" class="mensagem-feedback" aria-live="polite"></p>
                 </section>
             </div>
         </section>
 
-    <!-- MODAL DE EDIÇÃO DE MERCADORIA (Exclusivo Gerentes) -->
+        <!-- MODAL DE EDIÇÃO DE MERCADORIA (Exclusivo Gerentes) -->
         <div id="modal-edicao" class="modal-fundo" hidden>
             <section class="modal-card card-vicatto">
                 <h3>Editar Mercadoria</h3>
@@ -203,7 +270,6 @@
                 <label for="corr-nova-qtd">Quantidade correta (digite 0 para cancelar o registro)</label>
                 <input type="number" id="corr-nova-qtd" step="any" min="0" placeholder="Ex.: 5">
 
-                <!-- Pedimos credenciais de gerente apenas quando quem está logado é da Equipe -->
                 <div id="bloco-aut-gerente" class="bloco-autorizacao">
                     <p class="titulo-autorizacao">Autorização do Gerente</p>
 

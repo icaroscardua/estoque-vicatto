@@ -141,26 +141,29 @@ def listar_produtos(setor="todos"):
     cursor = conn.cursor()
 
     if setor and setor != "todos":
-        cursor.execute("""
-            SELECT id_produto, nome, categoria, quantidade_atual, estoque_minimo, unidade
+        cursor.execute(
+            """
+            SELECT id_produto, nome, categoria, quantidade_atual, estoque_minimo, unidade, perecivel
             FROM produtos
             WHERE ativo = 1 AND categoria IN (?, 'geral')
             ORDER BY categoria ASC, nome ASC
-        """,
+            """,
             (setor,),
         )
     else:
-        cursor.execute("""
-                SELECT id_produto, nome, categoria, quantidade_atual, estoque_minimo, unidade
-                FROM produtos
-                WHERE ativo = 1
-                ORDER BY categoria ASC, nome ASC
-        """)
+        cursor.execute(
+            """
+            SELECT id_produto, nome, categoria, quantidade_atual, estoque_minimo, unidade, perecivel
+            FROM produtos
+            WHERE ativo = 1
+            ORDER BY categoria ASC, nome ASC
+            """
+        )
 
     linhas = cursor.fetchall()
     conn.close()
 
-    return[dict(linha) for linha in linhas]
+    return [dict(linha) for linha in linhas]
 
 def cadastrar_produto(
     nome,
