@@ -1,5 +1,21 @@
+import ast
+import os
+from pathlib import Path
 import sqlite3
 from werkzeug.security import generate_password_hash, check_password_hash
+
+def carregar_env():
+    caminho_env = Path(__file__).resolve().parent/ ".env"
+    if not caminho_env.exists():
+        return
+    for linha in caminho_env.read_text(encoding="utf-8").splitlines():
+        linha = linha.strip()
+        if not linha or linha.startswith('#') or "=" not in linha:
+            continue
+        chave, valor = linha.split("=", 1)
+        chave = chave.strip()
+        valor = valor.strip().strip('"').strip("'")
+        os.environ.setdefault(chave, valor)
 
 def conectar_db():
     conn = sqlite3.connect("estoque.db")
@@ -28,11 +44,25 @@ def inicializar_db():
             quantidade_atual REAL NOT NULL DEFAULT 0,
             estoque_minimo REAL NOT NULL DEFAULT 0,
             unidade TEXT NOT NULL,
-            ativo INTEGER NOT NULL DEFAULT 1
+            ativo INTEGER NOT NULL DEFAULT 1,
+            perecivel INTEGER NOT NULL DEFAULT 0
         )
     """)
 
     cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_produtos_nome_unico ON produtos (LOWER(TRIM(nome)))")
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS lotes(
+            id_lote INTEGER PRIMARY KEY AUTOINCREMENT,
+            id_produto INTEGER NOT NULL REFERENCES produtos(id_produto),
+            quantidade_inicial REAL NOT NULL,
+            quantidade_restante REAL NOT NULL,
+            data_validade TEXT NOT NULL,
+            data_cadastro TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'ativo' CHECK (status IN ('ativo', 'esgotado', 'vencido')),
+            notificacao_retirada INTEGER NOT NULL DEFAULT 0
+        )
+    """)
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS movimentacoes(
@@ -54,28 +84,31 @@ def inicializar_db():
     conn.close()
 
 def criar_usuarios_iniciais():
+    carregar_env()
+    raw_usuarios = os.environ.get("USUARIOS_INICIAIS", "").strip()
+
+    if raw_usuarios:
+        usuarios = ast.literal_eval(raw_usuarios)
+    else:
+        usuarios = [
+            ("administrador", "1234", "gerente", "todos"),
+        ]
+
     conn = conectar_db()
     cursor = conn.cursor()
 
-    cursor.execute("SELECT COUNT(*) AS total FROM usuarios")
-    resultado = cursor.fetchone()
-
-    if resultado["total"] == 0:
-        usuarios_vicatto = [
-            ("administrador", "1234", "gerente", "todos"),
-            ("kaio", "1234", "gerente", "todos"),
-            ("paula", "1234", "gerente", "todos"),
-            ("daniella", "1234", "equipe", "salao"),
-            ("pedro", "1234", "equipe", "cozinha"),
-            ("afranio", "1234", "equipe", "bar"),
-            ("luiz", "1234", "equipe", "bar"),
-        ]
-
-        for username, senha_plana, perfil, setor in usuarios_vicatto:
-            senha_hash = generate_password_hash(senha_plana)
+    for username, senha, perfil, setor in usuarios:
+        cursor.execute(
+            "SELECT id_usuario FROM usuarios WHERE username = ?",
+            (username,),
+        )
+        if cursor.fetchone() is None:
             cursor.execute(
-                "INSERT INTO usuarios (username, senha_hash, perfil, setor) VALUES (?, ?, ?, ?)",
-                (username, senha_hash, perfil, setor),
+                """
+                INSERT INTO usuarios (username, senha_hash, perfil, setor)
+                VALUES (?, ?, ?, ?)
+                """,
+                (username, generate_password_hash(senha), perfil, setor),
             )
 
     conn.commit()

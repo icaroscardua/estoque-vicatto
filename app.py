@@ -1,5 +1,7 @@
+import os
 from flask import Flask, render_template, request, jsonify, session
 from database import (
+    carregar_env,
     inicializar_db,
     criar_usuarios_iniciais,
     verificar_login,
@@ -14,8 +16,10 @@ from database import (
     alterar_senha_usuario,
 )
 
+carregar_env()
+
 app = Flask(__name__)
-app.secret_key = "chave-secreta-vicatto"
+app.secret_key = os.environ.get("SECRET_KEY", "chave-padrao-dev-vicatto")
 
 inicializar_db()
 criar_usuarios_iniciais()
