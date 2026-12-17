@@ -87,6 +87,106 @@ const mensagemSenha = document.getElementById("mensagem-senha");
 const btnCancelarSenha = document.getElementById("btn-cancelar-senha");
 const btnSalvarSenha = document.getElementById("btn-salvar-senha");
 
+const pdfTipoPeriodo = document.getElementById("pdf-tipo-periodo");
+const blocoPdfMensal = document.getElementById("bloco-pdf-mensal");
+const blocoPdfPeriodo = document.getElementById("bloco-pdf-periodo");
+const pdfMes = document.getElementById("pdf-mes");
+const pdfDataInicio = document.getElementById("pdf-data-inicio");
+const pdfDataFim = document.getElementById("pdf-data-fim");
+const btnBaixarPdf = document.getElementById("btn-baixar-pdf");
+const mensagemPdf = document.getElementById("mensagem-pdf");
+
+function inicializarPadraoPdf() {
+    if (pdfMes && !pdfMes.value) {
+        const agora = new Date();
+        const ano = agora.getFullYear();
+        const mes = String(agora.getMonth() + 1).padStart(2, "0");
+        pdfMes.value = `${ano}-${mes}`;
+    }
+    atualizarModoPdf();
+}
+
+function atualizarModoPdf() {
+    if (!pdfTipoPeriodo || !blocoPdfMensal || !blocoPdfPeriodo) return;
+    const ehMensal = pdfTipoPeriodo.value === "mensal";
+    blocoPdfMensal.hidden = !ehMensal;
+    blocoPdfPeriodo.hidden = ehMensal;
+    if (mensagemPdf) mensagemPdf.textContent = "";
+}
+
+if (pdfTipoPeriodo) {
+    pdfTipoPeriodo.addEventListener("change", atualizarModoPdf);
+}
+
+if (btnBaixarPdf) {
+    btnBaixarPdf.addEventListener("click", async () => {
+        if (mensagemPdf) mensagemPdf.textContent = "";
+
+        const ehGerente = usuarioAtual && usuarioAtual.perfil === "gerente";
+        const params = new URLSearchParams();
+
+        if (ehGerente && filtroMovSetor && filtroMovSetor.value !== "todos") {
+            params.set("setor", filtroMovSetor.value);
+        }
+
+        const tipo = pdfTipoPeriodo ? pdfTipoPeriodo.value : "mensal";
+
+        if (tipo === "mensal") {
+            const mesVal = pdfMes ? pdfMes.value : "";
+            if (!mesVal) {
+                if (mensagemPdf) mensagemPdf.textContent = "Selecione o mês de referência.";
+                return;
+            }
+            params.set("mes", mesVal);
+        } else {
+            const inicioVal = pdfDataInicio ? pdfDataInicio.value : "";
+            const fimVal = pdfDataFim ? pdfDataFim.value : "";
+            if (!inicioVal || !fimVal) {
+                if (mensagemPdf) mensagemPdf.textContent = "Informe a data inicial e a data final.";
+                return;
+            }
+            if (inicioVal > fimVal) {
+                if (mensagemPdf) mensagemPdf.textContent = "A data inicial não pode ser maior que a final.";
+                return;
+            }
+            params.set("data_inicio", inicioVal);
+            params.set("data_fim", fimVal);
+        }
+
+        try {
+            const resposta = await fetch(`/api/relatorio-pdf?${params.toString()}`);
+            if (!resposta.ok) {
+                let erroMsg = "Não foi possível gerar o PDF.";
+                try {
+                    const errJson = await resposta.json();
+                    if (errJson && errJson.erro) erroMsg = errJson.erro;
+                } catch (_) {
+                    // Ignora se não for JSON
+                }
+                if (mensagemPdf) mensagemPdf.textContent = erroMsg;
+                return;
+            }
+
+            const blob = await resposta.blob();
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+
+            const disposition = resposta.headers.get("Content-Disposition") || "";
+            const matchNome = disposition.match(/filename="?([^"]+)"?/i);
+            link.href = url;
+            link.download = matchNome ? matchNome[1] : "relatorio-vicatto.pdf";
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+
+            if (mensagemPdf) mensagemPdf.textContent = "Relatório PDF gerado com sucesso!";
+        } catch (err) {
+            if (mensagemPdf) mensagemPdf.textContent = "Erro de conexão ao baixar o PDF.";
+        }
+    });
+}
 let usuarioAtual = null;
 let todosProdutos = [];
 
@@ -556,6 +656,7 @@ async function realizarLogin() {
             await carregarProdutos();
             await carregarAlertasValidade();
             await carregarMovimentacoes();
+            inicializarPadraoPdf()
         } else {
             mensagemErro.textContent = data.erro || "Usuário ou senha inválidos.";
         }

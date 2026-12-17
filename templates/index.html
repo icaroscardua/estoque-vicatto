@@ -150,6 +150,38 @@
                             <button type="button" id="btn-filtrar-mov" class="btn-primario">Filtrar</button>
                             <button type="button" id="btn-limpar-filtros-mov" class="btn-secundario">Limpar</button>
                         </div>
+                        <!-- EXPORTAÇÃO DE RELATÓRIO EM PDF (MENSAL OU PERÍODO) -->
+                    <div class="exportacao-pdf">
+                        <div class="linha-dupla">
+                            <div>
+                                <label for="pdf-tipo-periodo">Tipo de relatório PDF</label>
+                                <select id="pdf-tipo-periodo">
+                                    <option value="mensal">Mensal</option>
+                                    <option value="periodo">Período personalizado</option>
+                                </select>
+                            </div>
+
+                            <div id="bloco-pdf-mensal">
+                                <label for="pdf-mes">Mês de referência</label>
+                                <input type="month" id="pdf-mes">
+                            </div>
+                        </div>
+
+                        <div id="bloco-pdf-periodo" class="linha-dupla" hidden>
+                            <div>
+                                <label for="pdf-data-inicio">De</label>
+                                <input type="date" id="pdf-data-inicio">
+                            </div>
+
+                            <div>
+                                <label for="pdf-data-fim">Até</label>
+                                <input type="date" id="pdf-data-fim">
+                            </div>
+                        </div>
+
+                        <button type="button" id="btn-baixar-pdf" class="btn-primario">Baixar Relatório PDF</button>
+                        <p id="mensagem-pdf" class="mensagem-feedback" aria-live="polite"></p>
+                    </div>
                     </div>
 
                     <ul id="lista-movimentacoes" class="lista-vicatto"></ul>
